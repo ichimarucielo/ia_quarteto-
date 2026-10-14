@@ -460,3 +460,85 @@
 2026-10-08 15:02:00,427 | INFO | src.ingestion.zsd008_reader | Arquivo ZSD008 carregado. Registros: 885
 2026-10-08 15:02:01,610 | INFO | __main__ | Report gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
 2026-10-08 15:02:01,612 | INFO | __main__ | Processamento concluído
+2026-10-08 15:38:34,328 | INFO | __main__ | Iniciando processamento
+2026-10-08 15:38:34,329 | INFO | __main__ | Gerando CHECK
+2026-10-08 15:38:34,331 | INFO | src.ingestion.prefeitura_reader | Lendo arquivo prefeitura: prefeitura.csv
+2026-10-08 15:38:34,483 | INFO | src.ingestion.prefeitura_reader | Arquivo prefeitura carregado. Encoding: latin1. Registros: 633
+2026-10-08 15:38:34,546 | INFO | src.ingestion.fs10n_reader | Lendo arquivo FS10N: fs10n.xlsx
+2026-10-08 15:38:37,551 | INFO | src.ingestion.fs10n_reader | Arquivo FS10N carregado. Registros: 2,688
+2026-10-08 15:38:41,567 | INFO | __main__ | Check gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-08 15:38:41,570 | INFO | __main__ | Gerando REPORT
+2026-10-08 15:38:41,570 | INFO | src.ingestion.prefeitura_reader | Lendo arquivo prefeitura: prefeitura.csv
+2026-10-08 15:38:41,689 | INFO | src.ingestion.prefeitura_reader | Arquivo prefeitura carregado. Encoding: latin1. Registros: 633
+2026-10-08 15:38:41,711 | INFO | src.ingestion.zsd008_reader | Lendo arquivo ZSD008: zsd008.xlsx
+2026-10-08 15:38:52,359 | INFO | src.ingestion.zsd008_reader | Arquivo ZSD008 carregado. Registros: 17,055
+2026-10-08 15:39:30,937 | INFO | __main__ | Iniciando processamento
+2026-10-08 15:39:30,938 | INFO | __main__ | Gerando CHECK
+2026-10-08 15:39:30,939 | INFO | src.ingestion.prefeitura_reader | Lendo arquivo prefeitura: prefeitura.csv
+2026-10-08 15:39:31,048 | INFO | src.ingestion.prefeitura_reader | Arquivo prefeitura carregado. Encoding: latin1. Registros: 633
+2026-10-08 15:39:31,098 | INFO | src.ingestion.fs10n_reader | Lendo arquivo FS10N: fs10n.xlsx
+2026-10-08 15:39:33,592 | INFO | src.ingestion.fs10n_reader | Arquivo FS10N carregado. Registros: 2,688
+2026-10-08 15:39:37,469 | INFO | __main__ | Check gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-08 15:39:37,471 | INFO | __main__ | Gerando REPORT
+2026-10-08 15:39:37,471 | INFO | src.ingestion.prefeitura_reader | Lendo arquivo prefeitura: prefeitura.csv
+2026-10-08 15:39:37,531 | INFO | src.ingestion.prefeitura_reader | Arquivo prefeitura carregado. Encoding: latin1. Registros: 633
+2026-10-08 15:39:37,552 | INFO | src.ingestion.zsd008_reader | Lendo arquivo ZSD008: zsd008.xlsx
+2026-10-08 15:39:47,757 | INFO | src.ingestion.zsd008_reader | Arquivo ZSD008 carregado. Registros: 17,055
+2026-10-08 15:40:07,953 | INFO | __main__ | Report gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-08 15:40:07,957 | INFO | __main__ | Processamento concluído
+2026-10-08 15:40:59,104 | INFO | __main__ | Report gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-08 15:40:59,109 | INFO | __main__ | Processamento concluído
+2026-10-13 09:04:25,934 | INFO | __main__ | Iniciando processamento
+2026-10-13 09:04:25,935 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-13 09:04:25,965 | INFO | src.ingestion | Prefeitura: 633 linhas (latin1)
+2026-10-13 09:04:25,997 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-13 09:04:26,711 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-13 09:04:26,720 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-13 09:04:27,590 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-13 09:07:31,906 | INFO | __main__ | Iniciando processamento
+2026-10-13 09:07:31,907 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-13 09:07:31,980 | INFO | src.ingestion | Prefeitura: 633 linhas (latin1)
+2026-10-13 09:07:32,003 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-13 09:07:33,438 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-13 09:07:33,442 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-13 09:07:34,519 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-13 09:30:02,782 | INFO | __main__ | Iniciando processamento
+2026-10-13 09:30:02,783 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-13 09:30:02,848 | INFO | src.ingestion | Prefeitura: 633 linhas (latin1)
+2026-10-13 09:30:02,894 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-13 09:30:04,246 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-13 09:30:04,255 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-13 09:30:05,845 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-13 09:30:09,218 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-13 09:30:14,076 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-13 09:30:14,080 | INFO | __main__ | Processamento concluído
+2026-10-13 12:05:05,304 | INFO | __main__ | Iniciando processamento
+2026-10-13 12:05:05,305 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-13 12:05:05,369 | INFO | src.ingestion | Prefeitura: 633 linhas (latin1)
+2026-10-13 12:05:05,405 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-13 12:05:07,902 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-13 12:05:07,924 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-13 12:05:11,258 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-13 12:05:16,138 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-13 12:05:21,649 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-13 12:05:21,649 | INFO | __main__ | Processamento concluído
+2026-10-13 14:09:11,867 | INFO | __main__ | Iniciando processamento
+2026-10-13 14:09:11,868 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-13 14:09:12,008 | INFO | src.ingestion | Prefeitura: 633 linhas (latin1)
+2026-10-13 14:09:12,084 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-13 14:09:14,914 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-13 14:09:14,950 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-13 14:09:17,455 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-13 14:09:20,923 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-13 14:09:24,757 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-13 14:09:24,758 | INFO | __main__ | Processamento concluído
+2026-10-13 14:15:47,346 | INFO | __main__ | Iniciando processamento
+2026-10-13 14:15:47,348 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-13 14:15:47,552 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-13 14:15:47,645 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-13 14:15:50,190 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-13 14:15:50,203 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-13 14:15:52,234 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-13 14:16:00,021 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-13 14:16:02,641 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-13 14:16:02,641 | INFO | __main__ | Processamento concluído
