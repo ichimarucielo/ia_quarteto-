@@ -46,6 +46,10 @@ class ModelExportTests(unittest.TestCase):
             self.assertEqual(copy(check["SAP x Prefeitura"]["B7"].fill), copy(expected["SAP x Prefeitura"]["B7"].fill))
             self.assertTrue(set(map(str, expected["SAP x Prefeitura"].merged_cells.ranges)) <=
                             set(map(str, check["SAP x Prefeitura"].merged_cells.ranges)))
+            self.assertEqual([sheet.title for sheet in check if sheet.sheet_state == "visible"],
+                             [sheet.title for sheet in expected if sheet.sheet_state == "visible"])
+            for sheet in expected:
+                self.assertEqual(check[sheet.title].sheet_state, sheet.sheet_state)
         finally:
             expected.close()
         report = self.formulas["Report_Faturamento.xlsx"]
@@ -53,6 +57,30 @@ class ModelExportTests(unittest.TestCase):
             self.assertIn(name, report.sheetnames)
         self.assertTrue(any(name.startswith("Notas Emitidas ") for name in report.sheetnames))
         self.assertNotIn("Notas Emitidas Outubro 2026", report.sheetnames)
+        reference = load_workbook(next((ROOT / "data/resultado_esperado").glob("Report*.xlsx")), keep_links=False)
+        try:
+            for address in ("E1", "E2", "H1", "I1", "J1"):
+                self.assertEqual(copy(report["Análise"][address].font), copy(reference["Análise"][address].font))
+            self.assertEqual(report["Análise"].row_dimensions[1].height, reference["Análise"].row_dimensions[1].height)
+        finally:
+            reference.close()
+
+    def test_technical_diagnostics_do_not_become_presentation_tabs(self):
+        for workbook in self.formulas.values():
+            for name in ("Controle_Execucao", "Controle_Entradas", "Resumo_Conciliação", "Divergencias_Valor"):
+                self.assertEqual(workbook[name].sheet_state, "hidden")
+            summary = workbook["SAP x Prefeitura"]
+            self.assertEqual(summary["C3"].value, "Saldo Prefeitura")
+            self.assertEqual(summary["C19"].value, "Diferença (Prefeitura x SAP)")
+            self.assertIsNone(summary["B22"].value)
+            self.assertIsNone(summary["B24"].value)
+            self.assertIn("$B$1:$F$23", str(summary.print_area))
+            self.assertEqual(summary.page_setup.fitToWidth, 1)
+            self.assertEqual(summary.page_setup.fitToHeight, 1)
+        report = self.formulas["Report_Faturamento.xlsx"]
+        self.assertEqual([sheet.title for sheet in report if sheet.sheet_state == "visible"], [
+            "Análise", "SAP x Prefeitura", "Notas Emitidas Atual", "Setup Atual", "Contratos Cielo Atual",
+        ])
 
     def test_current_rows_replace_old_template_records(self):
         check = self.values["Check_Faturamento.xlsx"]
@@ -123,6 +151,9 @@ class ModelExportTests(unittest.TestCase):
             template = ROOT / "data/resultado_esperado" / record["template"]
             self.assertEqual(record["template_sha256"], hashlib.sha256(template.read_bytes()).hexdigest())
             self.assertEqual(set(record["sheets"]), set(self.formulas[path.name].sheetnames))
+            self.assertEqual(record["presentation_contract"], "financial_reference_v1")
+            self.assertEqual(record["visible_sheets"], [sheet.title for sheet in self.formulas[path.name]
+                                                       if sheet.sheet_state == "visible"])
 
 
 if __name__ == "__main__":

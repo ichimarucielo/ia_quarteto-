@@ -146,8 +146,13 @@ mantém disponível a exportação técnica anterior, com as mesmas regras de co
 O Check restaura SAP x Prefeitura, Prefeitura emitida/cancelada, razão, notas de
 débito, movimento por conta, candidatos a cancelamento e a área de reclassificações.
 O Report restaura Análise por conta/plataforma, subtotais, SAP x Prefeitura, as
-visões de notas, setup e contratos e as áreas de histórico. Os diagnósticos
-de presença, valor e qualidade continuam em abas adicionais.
+visões de notas, setup e contratos e as áreas de histórico. A ordem, a visibilidade
+das abas, as fontes, as cores e os agrupamentos seguem os modelos recebidos.
+Os diagnósticos de presença, valor e qualidade permanecem em abas de apoio
+ocultas: não são páginas de apresentação e podem ser reexibidos para auditoria.
+Os avisos ficam discretos nas áreas de observação do modelo, sem faixas adicionais
+no resumo. A impressão de SAP x Prefeitura usa B1:F23 em uma página; a Análise do
+Report usa B1:J68 em duas páginas. Nenhuma decisão fiscal é inferida do layout.
 
 Regras de disponibilidade:
 
@@ -170,7 +175,8 @@ para visualização imediata, e o Excel permanece com recálculo automático hab
 Nomes e links externos obsoletos herdados dos modelos são removidos. Os modelos
 originais não são sobrescritos. Seu hash e as pendências constam no manifesto da
 publicação. No layout modelo, `sheets` registra linhas usadas, incluindo cabeçalhos
-e avisos; `sheet_rows_kind` explicita essa convenção.
+e avisos; `sheet_rows_kind` explicita essa convenção. O manifesto identifica
+`presentation_contract=financial_reference_v1`, as abas visíveis e as abas técnicas.
 
 ## Publicação e integração
 

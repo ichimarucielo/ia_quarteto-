@@ -68,12 +68,12 @@ def _notice(ws, address, text):
     if not intersects:
         ws.merge_cells(start_row=cell.row, end_row=cell.row, start_column=first, end_column=last)
     cell.value = text
-    cell.font = Font(name="Calibri", size=10, color="9C5700", bold=True)
-    cell.fill = PatternFill("solid", fgColor="FFF2CC")
+    cell.font = Font(name="Calibri", size=9, color="666666", italic=True)
+    cell.fill = PatternFill(fill_type=None)
     alignment = copy(cell.alignment)
     alignment.wrap_text = True
     cell.alignment = alignment
-    ws.row_dimensions[cell.row].height = 40
+    ws.row_dimensions[cell.row].height = 26
 
 
 def _clear(ws):
@@ -183,18 +183,13 @@ def _accounts(fs, descriptions):
 
 def _summary(ws, balances, active, label, cache):
     accounts = [(str(ws.cell(row, 2).value), ws.cell(row, 3).value) for row in range(7, 16)]
+    template_labels = {address: ws[address].value for address in ("C3", "B6", "C6", "C16", "C17", "C19")}
     _clear(ws)
-    for address, text in {"C3": "Prefeitura ativa — Valor Serviço", "B6": "Conta contábil",
-                          "C6": "Descrição da conta", "D6": "Movimento FS10N recebido",
-                          "E6": "Anterior não informado", "F6": "Variação", "C16": "TOTAL DAS CONTAS DO MODELO",
-                          "C17": "TOTAL", "C19": "Prefeitura ativa + contas do modelo"}.items():
+    for address, text in {**template_labels, "D6": "Movimento FS10N",
+                          "E6": "Anterior", "F6": "Variação"}.items():
         ws[address] = text
-    ws["D2"] = label if len(label) <= 18 else "Período não validado"
-    alignment = copy(ws["D2"].alignment)
-    alignment.wrap_text = True
-    ws["D2"].alignment = alignment
-    ws.row_dimensions[2].height = 30
-    ws["E2"] = "Comparativo pendente"
+    ws["D2"] = label if len(label) <= 18 else "Atual"
+    ws["E2"] = "Anterior"
     ws["E3"] = NA
     _formula(ws, "D3", "='Controle_Execucao'!B2", float(active["Valor Serviço"].sum()), cache)
     last = max(4, len(balances) + 3)
@@ -213,12 +208,14 @@ def _summary(ws, balances, active, label, cache):
     ws["E16"] = ws["E17"] = ws["E19"] = NA
     difference = float(active["Valor Serviço"].sum()) + amount if isinstance(amount, (int, float)) else NA
     _formula(ws, "D19", '=IF(COUNT(D3,D17)=2,D3+D17,"n.a.")', difference, cache)
-    _notice(ws, "B22", "Movimento do extrato FS10N não substitui balancete de saldos. Comparativo anterior não recebido.")
-    _notice(ws, "B24", "Diferença indicativa: recorte e contas recebidas exigem revisão. Não representa fechamento aprovado.")
-    _put(ws, 26, 3, "Outras contas do extrato FS10N")
-    other = float(balances["Movimento"].sum()) - amount if len(balances) else NA
-    _put(ws, 26, 4, other)
-    ws["D26"].number_format = MONEY
+    # Usa a área de observação do próprio modelo, sem acrescentar faixas/páginas.
+    cell = ws["C20"]
+    cell.value = "Movimento FS10N; comparativo anterior não recebido. Recorte e aceite pendentes."
+    cell.font = Font(name="Calibri", size=9, italic=True, color="666666")
+    alignment = copy(cell.alignment)
+    alignment.wrap_text = True
+    alignment.vertical = "center"
+    cell.alignment = alignment
     _tables(ws)
 
 
@@ -350,23 +347,16 @@ def _report(wb, sheets, sources, metadata, month, label, cache):
     detail_name = next(name for name in wb.sheetnames if name.startswith("Notas Emitidas "))
     last_billing = max(3, len(sources["ZSD008"]) + 2)
     _clear(ws)
-    _put(ws, 1, 5, "Faturamento classificado")
-    title_font = copy(ws["E1"].font)
-    title_font.sz = 12
-    ws["E1"].font = title_font
-    ws.row_dimensions[1].height = 24
-    for address, text in {"H1": "Anterior não informado", "I1": "Variação MxM", "J1": "Variação MxM",
+    _put(ws, 1, 5, "Faturamento mapeado")
+    for address, text in {"H1": "Anterior", "I1": "Variação MxM", "J1": "Variação MxM",
                           "H2": NA, "I2": "(em R$)", "J2": "(em %)"}.items():
         cell = ws[address]
         if not isinstance(cell, MergedCell):
             cell.value = text
-            font = copy(cell.font)
-            font.sz = 11
-            cell.font = font
     _notice(ws, "D4", "Mapeamento conta/plataforma do modelo. Comparativo anterior não recebido; revisar produtos sem mapeamento.")
     for row in (7, 18, 27, 37, 62):
         for column, text in {2: "Conta contábil", 3: "Descrição", 4: "Plataforma", 5: "Faturamento recebido",
-                             6: "Subtotal faturado", 8: "Anterior não informado", 9: "Variação em R$", 10: "Variação em %"}.items():
+                             6: "Subtotal faturado", 8: "Anterior", 9: "Variação em R$", 10: "Variação em %"}.items():
             _put(ws, row, column, text)
     amounts = sources["ZSD008"].groupby(sources["ZSD008"]["Descrição"].astype(str).str.strip().str.casefold())["Valor Bruto"].sum().to_dict()
     labels = [str(platform).strip().casefold() for _, _, _, platform in leaves]
@@ -479,13 +469,12 @@ def export_model(sheets, output_path, sources, metadata):
         raise ValueError(f"Defina exatamente um modelo {kind} em data/resultado_esperado.")
     template = templates[0]
     workbook = load_workbook(template, keep_links=False, data_only=False)
+    template_states = {sheet: sheet.sheet_state for sheet in workbook}
     # Os modelos acumulavam milhares de nomes de arquivos externos. As fórmulas
     # geradas usam referências internas explícitas, sem depender desses nomes.
     workbook.defined_names.clear()
     for sheet in workbook:
         sheet.defined_names.clear()
-        if sheet.title != "Sheet1":
-            sheet.sheet_state = "visible"
     cache = {}
     month, label = _period(sources, metadata)
     try:
@@ -498,6 +487,24 @@ def export_model(sheets, output_path, sources, metadata):
                 for cell in row:
                     if cell.data_type == "f" and ("[" in cell.value or "#REF!" in cell.value):
                         raise ValueError(f"Referência externa ou quebrada: {sheet.title}/{cell.coordinate}")
+            # A apresentação segue as abas e a visibilidade do arquivo recebido.
+            # Conciliação/qualidade continuam auditáveis, mas não viram páginas extras.
+            sheet.sheet_state = template_states.get(sheet, "hidden")
+        summary = workbook["SAP x Prefeitura"]
+        summary.print_area = "B1:F23"
+        summary.page_setup.orientation = "landscape"
+        summary.page_setup.paperSize = summary.PAPERSIZE_A4
+        summary.sheet_properties.pageSetUpPr.fitToPage = True
+        summary.page_setup.fitToWidth = 1
+        summary.page_setup.fitToHeight = 1
+        if kind == "Report":
+            analysis = workbook["Análise"]
+            analysis.print_area = "B1:J68"
+            analysis.page_setup.orientation = "landscape"
+            analysis.page_setup.paperSize = analysis.PAPERSIZE_A4
+            analysis.sheet_properties.pageSetUpPr.fitToPage = True
+            analysis.page_setup.fitToWidth = 1
+            analysis.page_setup.fitToHeight = 2
         workbook.calculation = CalcProperties(calcId=191029, fullCalcOnLoad=True, forceFullCalc=True, calcMode="auto")
         workbook.active = 0
         for index, sheet in enumerate(workbook):
@@ -508,7 +515,10 @@ def export_model(sheets, output_path, sources, metadata):
                    "template_sha256": hashlib.sha256(template.read_bytes()).hexdigest(),
                    "pending_blocks": PENDING,
                    "sheet_rows_kind": "used_rows_including_headers",
-                   "sheets": {sheet.title: sheet.max_row for sheet in workbook}}
+                   "sheets": {sheet.title: sheet.max_row for sheet in workbook},
+                   "presentation_contract": "financial_reference_v1",
+                   "visible_sheets": [sheet.title for sheet in workbook if sheet.sheet_state == "visible"],
+                   "technical_sheets": [sheet.title for sheet in workbook if sheet not in template_states]}
     finally:
         workbook.close()
     _cache_values(output_path, cache)
