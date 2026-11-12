@@ -542,3 +542,253 @@
 2026-10-13 14:16:00,021 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
 2026-10-13 14:16:02,641 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
 2026-10-13 14:16:02,641 | INFO | __main__ | Processamento concluído
+2026-10-16 11:20:18,873 | INFO | __main__ | Iniciando processamento
+2026-10-16 11:20:18,873 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\Ia_quarteto\data\raw\prefeitura\469741ED45SET2026.csv
+2026-10-16 11:20:18,934 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-16 11:20:18,946 | INFO | src.ingestion | Lendo FS10N: C:\dev\Ia_quarteto\data\raw\fs10n\fs10n - setembro.XLSX
+2026-10-16 11:20:19,837 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-16 11:20:19,839 | INFO | src.ingestion | Lendo ZSD008: C:\dev\Ia_quarteto\data\raw\zsd008\zsd008 - setembro.XLSX
+2026-10-16 11:20:20,400 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-16 11:20:22,595 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-16 11:20:23,489 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-16 11:20:23,489 | INFO | __main__ | Processamento concluído
+2026-10-19 08:50:27,478 | INFO | __main__ | Iniciando processamento
+2026-10-19 08:50:27,479 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_7\7-469741ED45SET2026.csv
+2026-10-19 08:50:27,524 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 08:50:27,569 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_7\7-fs10n - setembro.XLSX
+2026-10-19 08:50:28,187 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 08:50:28,195 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_7\7-zsd008 - setembro.XLSX
+2026-10-19 08:50:28,660 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 08:50:30,582 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 08:50:31,391 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 08:50:31,392 | INFO | __main__ | Processamento concluído
+2026-10-19 09:21:14,635 | INFO | __main__ | Iniciando processamento
+2026-10-19 09:21:14,635 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_8\8-469741ED45SET2026.csv
+2026-10-19 09:21:14,679 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 09:21:14,691 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_8\8-fs10n - setembro.XLSX
+2026-10-19 09:21:15,310 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 09:21:15,312 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_8\8-zsd008 - setembro.XLSX
+2026-10-19 09:21:15,782 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 09:21:17,753 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 09:21:18,657 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 09:21:18,657 | INFO | __main__ | Processamento concluído
+2026-10-19 10:00:18,716 | INFO | __main__ | Iniciando processamento
+2026-10-19 10:00:18,716 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_9\9-469741ED45SET2026.csv
+2026-10-19 10:00:18,761 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 10:00:18,775 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_9\9-fs10n - setembro.XLSX
+2026-10-19 10:00:19,416 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 10:00:19,418 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_9\9-zsd008 - setembro.XLSX
+2026-10-19 10:00:19,871 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 10:00:21,790 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 10:00:22,608 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 10:00:22,608 | INFO | __main__ | Processamento concluído
+2026-10-19 10:11:35,193 | INFO | __main__ | Iniciando processamento
+2026-10-19 10:11:35,193 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_10\10-469741ED45SET2026.csv
+2026-10-19 10:11:35,298 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 10:11:35,333 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_10\10-fs10n - setembro.XLSX
+2026-10-19 10:11:36,802 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 10:11:36,804 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_10\10-zsd008 - setembro.XLSX
+2026-10-19 10:11:37,902 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 10:11:42,009 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 10:11:43,860 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 10:11:43,860 | INFO | __main__ | Processamento concluído
+2026-10-19 10:23:17,056 | INFO | __main__ | Iniciando processamento
+2026-10-19 10:23:17,056 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_11\11-469741ED45SET2026.csv
+2026-10-19 10:23:17,154 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 10:23:17,179 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_11\11-fs10n - setembro.XLSX
+2026-10-19 10:23:18,537 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 10:23:18,542 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_11\11-zsd008 - setembro.XLSX
+2026-10-19 10:23:19,786 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 10:23:23,747 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 10:23:24,944 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 10:23:24,944 | INFO | __main__ | Processamento concluído
+2026-10-19 10:45:34,610 | INFO | __main__ | Iniciando processamento
+2026-10-19 10:45:34,611 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_14\14-469741ED45SET2026.csv
+2026-10-19 10:45:34,723 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 10:45:34,753 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_14\14-fs10n - setembro.XLSX
+2026-10-19 10:45:36,481 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 10:45:36,487 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_14\14-zsd008 - setembro.XLSX
+2026-10-19 10:45:37,920 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 10:45:42,943 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 10:45:44,162 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 10:45:44,162 | INFO | __main__ | Processamento concluído
+2026-10-19 10:53:45,813 | INFO | __main__ | Iniciando processamento
+2026-10-19 10:53:45,813 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_15\15-469741ED45SET2026.csv
+2026-10-19 10:53:45,899 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 10:53:45,924 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_15\15-fs10n - setembro.XLSX
+2026-10-19 10:53:47,301 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 10:53:47,304 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_15\15-zsd008 - setembro.XLSX
+2026-10-19 10:53:48,417 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 10:53:52,576 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 10:53:54,189 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 10:53:54,189 | INFO | __main__ | Processamento concluído
+2026-10-19 11:08:53,257 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:08:53,257 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_17\17-469741ED45SET2026.csv
+2026-10-19 11:08:53,315 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:08:53,334 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_17\17-fs10n - setembro.XLSX
+2026-10-19 11:08:54,089 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:08:54,092 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_17\17-zsd008 - setembro.XLSX
+2026-10-19 11:08:54,786 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:08:57,439 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:08:58,551 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:08:58,551 | INFO | __main__ | Processamento concluído
+2026-10-19 11:15:48,835 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:15:48,835 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_18\18-469741ED45SET2026.csv
+2026-10-19 11:15:48,887 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:15:48,901 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_18\18-fs10n - setembro.XLSX
+2026-10-19 11:15:49,903 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:15:49,905 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_18\18-zsd008 - setembro.XLSX
+2026-10-19 11:15:50,747 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:15:53,207 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:15:54,056 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:15:54,057 | INFO | __main__ | Processamento concluído
+2026-10-19 11:21:19,881 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:21:19,881 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_19\19-469741ED45SET2026.csv
+2026-10-19 11:21:19,930 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:21:19,941 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_19\19-fs10n - setembro.XLSX
+2026-10-19 11:21:20,587 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:21:20,589 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_19\19-zsd008 - setembro.XLSX
+2026-10-19 11:21:21,072 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:21:23,032 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:21:23,842 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:21:23,842 | INFO | __main__ | Processamento concluído
+2026-10-19 11:32:11,211 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:32:11,211 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_21\21-469741ED45SET2026.csv
+2026-10-19 11:32:11,262 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:32:11,274 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_21\21-fs10n - setembro.XLSX
+2026-10-19 11:32:11,887 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:32:11,888 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_21\21-zsd008 - setembro.XLSX
+2026-10-19 11:32:12,349 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:32:14,261 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:32:15,121 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:32:15,121 | INFO | __main__ | Processamento concluído
+2026-10-19 11:38:41,531 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:38:41,531 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_22\22-469741ED45SET2026.csv
+2026-10-19 11:38:41,583 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:38:41,594 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_22\22-fs10n - setembro.XLSX
+2026-10-19 11:38:42,204 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:38:42,206 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_22\22-zsd008 - setembro.XLSX
+2026-10-19 11:38:42,699 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:38:44,636 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:38:45,449 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:38:45,449 | INFO | __main__ | Processamento concluído
+2026-10-19 11:42:00,590 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:42:00,590 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_23\23-469741ED45SET2026.csv
+2026-10-19 11:42:00,635 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:42:00,647 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_23\23-fs10n - setembro.XLSX
+2026-10-19 11:42:01,368 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:42:01,370 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_23\23-zsd008 - setembro.XLSX
+2026-10-19 11:42:01,913 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:42:04,227 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:42:05,080 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:42:05,080 | INFO | __main__ | Processamento concluído
+2026-10-19 11:51:06,818 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:51:06,818 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_24\24-469741ED45SET2026.csv
+2026-10-19 11:51:06,868 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:51:06,879 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_24\24-fs10n - setembro.XLSX
+2026-10-19 11:51:07,507 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:51:07,509 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_24\24-zsd008 - setembro.XLSX
+2026-10-19 11:51:08,005 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:51:10,376 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:51:11,483 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:51:11,483 | INFO | __main__ | Processamento concluído
+2026-10-19 11:57:34,997 | INFO | __main__ | Iniciando processamento
+2026-10-19 11:57:34,997 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_25\25-469741ED45SET2026.csv
+2026-10-19 11:57:35,040 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 11:57:35,051 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_25\25-fs10n - setembro.XLSX
+2026-10-19 11:57:35,685 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 11:57:35,687 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_25\25-zsd008 - setembro.XLSX
+2026-10-19 11:57:36,144 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 11:57:38,080 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 11:57:38,890 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 11:57:38,890 | INFO | __main__ | Processamento concluído
+2026-10-19 12:01:26,517 | INFO | __main__ | Iniciando processamento
+2026-10-19 12:01:26,518 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_26\26-469741ED45SET2026.csv
+2026-10-19 12:01:26,560 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 12:01:26,571 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_26\26-fs10n - setembro.XLSX
+2026-10-19 12:01:27,211 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 12:01:27,213 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_26\26-zsd008 - setembro.XLSX
+2026-10-19 12:01:27,664 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 12:01:29,677 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 12:01:30,496 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 12:01:30,496 | INFO | __main__ | Processamento concluído
+2026-10-19 12:06:05,352 | INFO | __main__ | Iniciando processamento
+2026-10-19 12:06:05,352 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_27\27-469741ED45SET2026.csv
+2026-10-19 12:06:05,398 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 12:06:05,410 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_27\27-fs10n - setembro.XLSX
+2026-10-19 12:06:06,027 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 12:06:06,029 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_27\27-zsd008 - setembro.XLSX
+2026-10-19 12:06:06,497 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 12:06:08,415 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 12:06:09,224 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 12:06:09,224 | INFO | __main__ | Processamento concluído
+2026-10-19 13:36:33,690 | INFO | __main__ | Iniciando processamento
+2026-10-19 13:36:33,690 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_28\28-469741ED45SET2026.csv
+2026-10-19 13:36:33,736 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-19 13:36:33,748 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_28\28-fs10n - setembro.XLSX
+2026-10-19 13:36:34,456 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-19 13:36:34,458 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_28\28-zsd008 - setembro.XLSX
+2026-10-19 13:36:34,974 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-19 13:36:36,985 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-19 13:36:37,827 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-19 13:36:37,827 | INFO | __main__ | Processamento concluído
+2026-10-20 15:02:20,180 | INFO | __main__ | Iniciando processamento
+2026-10-20 15:02:20,181 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_33\33-469741ED45SET2026.csv
+2026-10-20 15:02:20,240 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-20 15:02:20,281 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_33\33-fs10n - setembro.XLSX
+2026-10-20 15:02:21,037 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-20 15:02:21,046 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_33\33-zsd008 - setembro.XLSX
+2026-10-20 15:02:21,581 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-20 15:02:23,590 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-20 15:02:24,416 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-20 15:02:24,416 | INFO | __main__ | Processamento concluído
+2026-10-20 15:35:22,912 | INFO | __main__ | Iniciando processamento
+2026-10-20 15:35:22,912 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_34\34-469741ED45SET2026.csv
+2026-10-20 15:35:22,957 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-20 15:35:22,968 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_34\34-fs10n - setembro.XLSX
+2026-10-20 15:35:23,579 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-20 15:35:23,581 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_34\34-zsd008 - setembro.XLSX
+2026-10-20 15:35:24,054 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-20 15:35:26,131 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-20 15:35:27,202 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-20 15:35:27,202 | INFO | __main__ | Processamento concluído
+2026-10-20 15:40:41,994 | INFO | __main__ | Iniciando processamento
+2026-10-20 15:40:41,994 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_execucao_35\35-469741ED45SET2026.csv
+2026-10-20 15:40:42,040 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-10-20 15:40:42,051 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_execucao_35\35-fs10n - setembro.XLSX
+2026-10-20 15:40:42,687 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-20 15:40:42,689 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_execucao_35\35-zsd008 - setembro.XLSX
+2026-10-20 15:40:43,143 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-20 15:40:46,122 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-20 15:40:47,321 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-20 15:40:47,321 | INFO | __main__ | Processamento concluído
+2026-10-27 09:44:39,441 | INFO | __main__ | Iniciando processamento
+2026-10-27 09:44:39,442 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-27 09:44:39,604 | INFO | src.ingestion | Prefeitura: 633 linhas (latin1)
+2026-10-27 09:44:39,713 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-27 09:44:43,201 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-27 09:44:43,213 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-27 09:44:45,229 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-27 09:44:48,099 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-27 09:44:51,678 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-27 09:44:51,678 | INFO | __main__ | Processamento concluído
+2026-10-27 15:01:39,028 | INFO | __main__ | Iniciando processamento
+2026-10-27 15:01:39,029 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-10-27 15:01:39,184 | INFO | src.ingestion | Prefeitura: 771 linhas (latin1)
+2026-10-27 15:01:39,259 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-10-27 15:01:42,169 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-10-27 15:01:42,179 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-10-27 15:01:44,046 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-10-27 15:01:48,995 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-10-27 15:01:53,162 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-10-27 15:01:53,162 | INFO | __main__ | Processamento concluído
+2026-11-04 15:09:41,773 | INFO | __main__ | Iniciando processamento
+2026-11-04 15:09:41,774 | INFO | src.ingestion | Lendo Prefeitura: C:\dev\mello_bot\inputs\ia_quarteto\prefeitura.csv
+2026-11-04 15:09:42,002 | INFO | src.ingestion | Prefeitura: 2239 linhas (latin1)
+2026-11-04 15:09:42,091 | INFO | src.ingestion | Lendo FS10N: C:\dev\mello_bot\inputs\ia_quarteto\fs10n.xlsx
+2026-11-04 15:09:45,425 | INFO | src.ingestion | FS10N: 2637 linhas
+2026-11-04 15:09:45,433 | INFO | src.ingestion | Lendo ZSD008: C:\dev\mello_bot\inputs\ia_quarteto\zsd008.xlsx
+2026-11-04 15:09:48,299 | INFO | src.ingestion | ZSD008: 2561 linhas
+2026-11-04 15:09:59,057 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Check_Faturamento.xlsx
+2026-11-04 15:10:03,423 | INFO | __main__ | Arquivo gerado: C:\dev\Ia_quarteto\data\output\Report_Faturamento.xlsx
+2026-11-04 15:10:03,424 | INFO | __main__ | Processamento concluído
