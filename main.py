@@ -1,35 +1,61 @@
 """CLI único para gerar ou inspecionar os relatórios de conciliação."""
 
 import argparse
+import hashlib
 import logging
 from pathlib import Path
 
 import pandas as pd
 
 from src.check import build_check
-from src.export import export_workbook
+from src.export import publish_run
 from src.ingestion import read_fs10n, read_prefeitura, read_zsd008
-from src.normalization import normalize_fs10n, normalize_prefeitura
+from src.normalization import normalize_billing, normalize_fs10n, normalize_prefeitura
 from src.report import build_report
+from src.validation import control_inputs
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 logger = logging.getLogger(__name__)
 
 
 def build_workbooks(
-    prefeitura_file: Path, fs10n_file: Path, zsd008_file: Path
+    prefeitura_file: Path, fs10n_file: Path, zsd008_file: Path, *,
+    competence: str | None = None, date_basis: str | None = None,
 ) -> dict[str, dict[str, pd.DataFrame]]:
-    prefeitura = normalize_prefeitura(read_prefeitura(prefeitura_file))
-    fs10n = normalize_fs10n(read_fs10n(fs10n_file))
-    billing = read_zsd008(zsd008_file)
-    return {
-        "Check_Faturamento.xlsx": build_check(prefeitura, fs10n),
-        "Report_Faturamento.xlsx": build_report(prefeitura, billing),
+    files = {"Prefeitura": Path(prefeitura_file), "FS10N": Path(fs10n_file), "ZSD008": Path(zsd008_file)}
+    snapshots = {source: {
+        "path": str(path.resolve()), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "bytes": path.stat().st_size,
+    } for source, path in files.items()}
+    sources = {
+        "Prefeitura": normalize_prefeitura(read_prefeitura(files["Prefeitura"])),
+        "FS10N": normalize_fs10n(read_fs10n(files["FS10N"])),
+        "ZSD008": normalize_billing(read_zsd008(files["ZSD008"])),
     }
+    control = control_inputs(sources, competence=competence, date_basis=date_basis)
+    workbooks = {
+        "Check_Faturamento.xlsx": build_check(sources["Prefeitura"], sources["FS10N"]),
+        "Report_Faturamento.xlsx": build_report(sources["Prefeitura"], sources["ZSD008"]),
+    }
+    for source, path in files.items():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != snapshots[source]["sha256"]:
+            raise ValueError(f"{source}: arquivo alterado durante o processamento; execute novamente")
+        for field in ("path", "sha256"):
+            control.loc[len(control)] = [source, field, "INFO", snapshots[source][field]]
+    code = {str(path.relative_to(PROJECT_ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in [PROJECT_ROOT / "main.py", *sorted((PROJECT_ROOT / "src").glob("*.py"))]}
+    control.attrs["execution"] = {
+        "sources": snapshots, "competence": competence, "date_basis": date_basis,
+        "value_tolerance": 0.01, "code_sha256": code,
+        "period_validated": competence is not None,
+        "warnings": control.loc[control["Resultado"].eq("AVISO")].to_dict("records"),
+    }
+    for sheets in workbooks.values():
+        sheets["Controle_Entradas"] = control.copy()
+    return workbooks
 
 
 def print_analysis(workbooks: dict[str, dict[str, pd.DataFrame]]) -> None:
-    """Diagnóstico das mesmas abas, sem exportar ou aplicar regras adicionais."""
     for filename, sheets in workbooks.items():
         print(f"\n{filename}")
         print(sheets["SAP x Prefeitura"].to_string(index=False))
@@ -51,6 +77,9 @@ def print_analysis(workbooks: dict[str, dict[str, pd.DataFrame]]) -> None:
         print(f"\nBilling por {column} (até 20 grupos):")
         print(billing.groupby(column)["Valor Bruto"].sum()
               .sort_values(ascending=False).head(20).to_string())
+    control = next(iter(workbooks.values()))["Controle_Entradas"]
+    print("\nControle das entradas:")
+    print(control.to_string(index=False))
 
 
 def get_arguments(argv: list[str] | None = None) -> argparse.Namespace:
@@ -58,9 +87,13 @@ def get_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     for source in ("prefeitura", "fs10n", "zsd008"):
         parser.add_argument(f"--{source}", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "data/output")
-    parser.add_argument("--analisar", action="store_true",
-                        help="Mostra resumos e ausências sem gerar arquivos.")
+    parser.add_argument("--analisar", action="store_true", help="Inspeciona sem gerar arquivos.")
+    parser.add_argument("--competencia", help="Mês YYYY-MM a validar, sem descartar registros.")
+    parser.add_argument("--criterio-data", choices=("emissao", "competencia"),
+                        help="Campo de data usado para validar o mês informado.")
     args = parser.parse_args(argv)
+    if bool(args.competencia) != bool(args.criterio_data):
+        parser.error("--competencia e --criterio-data devem ser informados juntos")
     for source in ("prefeitura", "fs10n", "zsd008"):
         path = getattr(args, source)
         if not path.is_file():
@@ -83,17 +116,21 @@ def configure_logging(analyze: bool) -> None:
 def main(argv: list[str] | None = None) -> list[Path]:
     args = get_arguments(argv)
     configure_logging(args.analisar)
-    logger.info("Iniciando processamento")
-    workbooks = build_workbooks(args.prefeitura, args.fs10n, args.zsd008)
-    if args.analisar:
-        print_analysis(workbooks)
-        return []
-    outputs = []
-    for filename, sheets in workbooks.items():
-        output = export_workbook(sheets, args.output_dir / filename)
-        outputs.append(output)
+    try:
+        workbooks = build_workbooks(
+            args.prefeitura, args.fs10n, args.zsd008,
+            competence=args.competencia, date_basis=args.criterio_data,
+        )
+        if args.analisar:
+            print_analysis(workbooks)
+            return []
+        control = next(iter(workbooks.values()))["Controle_Entradas"]
+        outputs = publish_run(workbooks, args.output_dir, control.attrs["execution"])
+    except (ValueError, OSError) as error:
+        logger.error("Fechamento não publicado: %s", error)
+        raise SystemExit(str(error)) from error
+    for output in outputs:
         logger.info("Arquivo gerado: %s", output)
-    logger.info("Processamento concluído")
     return outputs
 
 

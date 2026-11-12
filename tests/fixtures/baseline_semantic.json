@@ -1,0 +1,299 @@
+{
+  "baseline_commit": "efce495",
+  "inputs": {
+    "data/raw/prefeitura/469741B2AESET2026.csv": "8e427bc3f4b97f23d8c228fb443aa26e0ce92aaff948080497be9f36fea7239e",
+    "data/raw/fs10n/fs10n.xlsx": "b5ab46f2de386a82055674f5c0c9bd4787ee67c90f4b06ae328eeb97e0e3eaa3",
+    "data/raw/zsd008/ZSD008.XLSX": "e790bbaa63a782020691ce307bdd934f28d661430cb06694331e519f69aef77e"
+  },
+  "comparison": "Canonical numeric identifiers; optional Valor Fatura NA equals legacy 0; summary first 5 rows.",
+  "workbooks": {
+    "Check_Faturamento.xlsx": {
+      "SAP x Prefeitura": {
+        "rows": 5,
+        "columns": [
+          "Indicador",
+          "Valor"
+        ],
+        "sha256": "f19fd33076a9dda78716461480cef059ffe0b2e0bb86d407dc22103cefeb59cc"
+      },
+      "Prefeitura Emitidas": {
+        "rows": 2206,
+        "columns": [
+          "id_notafiscal",
+          "Data NF",
+          "Data Base NF",
+          "Data RPS",
+          "Série RPS",
+          "Numero NF",
+          "Numerp RPS",
+          "CNPJ",
+          "Tomador",
+          "Tomador Endereco",
+          "Tomador Nro Endereco",
+          "Tomador Comp. Endereco",
+          "Tomador Bairro",
+          "Tomador Cidade",
+          "Tomador UF",
+          "Tomador Pais",
+          "Tomador CEP",
+          "Código Servico",
+          "Aliquota",
+          "ISSQN Retido",
+          "Discriminacao Serviço",
+          "Valor Serviço",
+          "Valor Previsto ISSQN",
+          "IRRF",
+          "PIS",
+          "Cofins",
+          "CSSL",
+          "Total NF",
+          "Valor Fatura",
+          "Valor Não Incluso na B.C.",
+          "Nf Ativa",
+          "NF Substituida por",
+          "Código de Autenticidade",
+          "Chave de acesso da NFS-e"
+        ],
+        "sha256": "81faa06b7331ac2146e0ad41218490b35b2d177f85ea2e52060ee1cdae9c8163"
+      },
+      "Notas Emitidas Razao": {
+        "rows": 874,
+        "columns": [
+          "Símb.prtds.em aberto/comp",
+          "Conta",
+          "Data do documento",
+          "Atribuição",
+          "Cód.Razão Especial",
+          "Referência",
+          "Ano/Mês",
+          "Data de lançamento",
+          "Tipo de documento",
+          "Nº documento",
+          "Texto",
+          "Montante em moeda interna",
+          "Centro custo",
+          "Empresa",
+          "Centro de lucro"
+        ],
+        "sha256": "a5df9182454409188b54c0ef45734b56401ed0b7ec50f8a2871a44d645e65978"
+      },
+      "Estornadas Razao": {
+        "rows": 6,
+        "columns": [
+          "Símb.prtds.em aberto/comp",
+          "Conta",
+          "Data do documento",
+          "Atribuição",
+          "Cód.Razão Especial",
+          "Referência",
+          "Ano/Mês",
+          "Data de lançamento",
+          "Tipo de documento",
+          "Nº documento",
+          "Texto",
+          "Montante em moeda interna",
+          "Centro custo",
+          "Empresa",
+          "Centro de lucro"
+        ],
+        "sha256": "ed38643993c0f30421df6ce1d45ab6ef58aea4f3d9b584ae482ed1bad03d5d69"
+      },
+      "Prefeitura Canceladas": {
+        "rows": 24,
+        "columns": [
+          "id_notafiscal",
+          "Data NF",
+          "Data Base NF",
+          "Data RPS",
+          "Série RPS",
+          "Numero NF",
+          "Numerp RPS",
+          "CNPJ",
+          "Tomador",
+          "Tomador Endereco",
+          "Tomador Nro Endereco",
+          "Tomador Comp. Endereco",
+          "Tomador Bairro",
+          "Tomador Cidade",
+          "Tomador UF",
+          "Tomador Pais",
+          "Tomador CEP",
+          "Código Servico",
+          "Aliquota",
+          "ISSQN Retido",
+          "Discriminacao Serviço",
+          "Valor Serviço",
+          "Valor Previsto ISSQN",
+          "IRRF",
+          "PIS",
+          "Cofins",
+          "CSSL",
+          "Total NF",
+          "Valor Fatura",
+          "Valor Não Incluso na B.C.",
+          "Nf Ativa",
+          "NF Substituida por",
+          "Código de Autenticidade",
+          "Chave de acesso da NFS-e"
+        ],
+        "sha256": "58b0ac314d699557d782406b8c67501d8c3c880ce6e101f039f823e5172857f2"
+      },
+      "Cancelamentos": {
+        "rows": 10,
+        "columns": [
+          "Símb.prtds.em aberto/comp",
+          "Conta",
+          "Data do documento",
+          "Atribuição",
+          "Cód.Razão Especial",
+          "Referência",
+          "Ano/Mês",
+          "Data de lançamento",
+          "Tipo de documento",
+          "Nº documento",
+          "Texto",
+          "Montante em moeda interna",
+          "Centro custo",
+          "Empresa",
+          "Centro de lucro"
+        ],
+        "sha256": "dbaecdabfd349ec443fdbe13458570d439ded327cf173e56eaa81905070b21d5"
+      },
+      "Excecoes": {
+        "rows": 1586,
+        "columns": [
+          "id_notafiscal",
+          "Data NF",
+          "Data Base NF",
+          "Data RPS",
+          "Série RPS",
+          "Numero NF",
+          "Numerp RPS",
+          "CNPJ",
+          "Tomador",
+          "Tomador Endereco",
+          "Tomador Nro Endereco",
+          "Tomador Comp. Endereco",
+          "Tomador Bairro",
+          "Tomador Cidade",
+          "Tomador UF",
+          "Tomador Pais",
+          "Tomador CEP",
+          "Código Servico",
+          "Aliquota",
+          "ISSQN Retido",
+          "Discriminacao Serviço",
+          "Valor Serviço",
+          "Valor Previsto ISSQN",
+          "IRRF",
+          "PIS",
+          "Cofins",
+          "CSSL",
+          "Total NF",
+          "Valor Fatura",
+          "Valor Não Incluso na B.C.",
+          "Nf Ativa",
+          "NF Substituida por",
+          "Código de Autenticidade",
+          "Chave de acesso da NFS-e",
+          "Status Conciliação",
+          "Motivo"
+        ],
+        "sha256": "9e1d07bc1c5ecb324b030070830916bb105b2eb6ffdc3fd1c34da689ea9eb494"
+      }
+    },
+    "Report_Faturamento.xlsx": {
+      "SAP x Prefeitura": {
+        "rows": 5,
+        "columns": [
+          "Indicador",
+          "Valor"
+        ],
+        "sha256": "6f6acab9b1dfdabe0f8f80bde261e4e1f03448f7996e27ece1550a27180356c1"
+      },
+      "Notas Emitidas": {
+        "rows": 885,
+        "columns": [
+          "Razão Social",
+          "CNPJ",
+          "Descrição",
+          "Nº Nota Fiscal",
+          "N° RPS",
+          "Fatura Billing",
+          "Data RPS",
+          "Valor Bruto",
+          "Período",
+          "Data Vencimento",
+          "Discriminação",
+          "Link  NFS-e",
+          "Link  Boleto",
+          "Qtde Transação",
+          "Preço Unitário",
+          "Substituição"
+        ],
+        "sha256": "08d2c7c8ce57add6732c3983c1e69383e687efca7d7d53b3c2b4122d19344e0c"
+      },
+      "Nao_Conciliadas": {
+        "rows": 1611,
+        "columns": [
+          "Status Conciliação",
+          "Tipo Exceção",
+          "NF Prefeitura",
+          "NF Billing",
+          "Cliente Prefeitura",
+          "Cliente Billing",
+          "Valor Prefeitura",
+          "Valor Billing",
+          "Diferença",
+          "Motivo",
+          "Status NF Prefeitura"
+        ],
+        "sha256": "452731fdc04461dfe43bbb4462dfd997499cad0854ae9d3581341bcacbb69b5f"
+      },
+      "Setup": {
+        "rows": 0,
+        "columns": [
+          "Razão Social",
+          "CNPJ",
+          "Descrição",
+          "Nº Nota Fiscal",
+          "N° RPS",
+          "Fatura Billing",
+          "Data RPS",
+          "Valor Bruto",
+          "Período",
+          "Data Vencimento",
+          "Discriminação",
+          "Link  NFS-e",
+          "Link  Boleto",
+          "Qtde Transação",
+          "Preço Unitário",
+          "Substituição"
+        ],
+        "sha256": "38f757f07428bb8d5df6019c6665332b55db3f9f41bccd6b82d401f5d449de0b"
+      },
+      "Contratos Cielo": {
+        "rows": 0,
+        "columns": [
+          "Razão Social",
+          "CNPJ",
+          "Descrição",
+          "Nº Nota Fiscal",
+          "N° RPS",
+          "Fatura Billing",
+          "Data RPS",
+          "Valor Bruto",
+          "Período",
+          "Data Vencimento",
+          "Discriminação",
+          "Link  NFS-e",
+          "Link  Boleto",
+          "Qtde Transação",
+          "Preço Unitário",
+          "Substituição"
+        ],
+        "sha256": "38f757f07428bb8d5df6019c6665332b55db3f9f41bccd6b82d401f5d449de0b"
+      }
+    }
+  }
+}

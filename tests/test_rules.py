@@ -3,7 +3,7 @@ import unittest
 import pandas as pd
 
 from src.check import build_check
-from src.normalization import normalize_fs10n, normalize_prefeitura
+from src.normalization import normalize_fs10n, normalize_prefeitura, normalize_nf
 from src.reconciliation import find_unmatched
 from src.report import BILLING_COLUMNS, build_report
 
@@ -50,7 +50,8 @@ class ReconciliationTests(unittest.TestCase):
     def test_invalid_keys_do_not_become_exceptions(self):
         left = prefeitura([[key, "A", 10, "SIM"] for key in (None, "", "nan", "none", "0")])
         right = billing([[key, "B", 20] for key in (None, "", "nan", "none", "0")])
-        self.assertTrue(find_unmatched(left, right).empty)
+        with self.assertRaisesRegex(ValueError, "NFs inválidas"):
+            find_unmatched(left, right)
 
     def test_one_sided_and_empty_sources_have_stable_columns(self):
         empty_left, empty_right = prefeitura([]), billing([])
@@ -95,14 +96,32 @@ class NormalizationTests(unittest.TestCase):
         self.assertEqual(actual.iloc[0]["Numerp RPS"], "0000236763")
         self.assertEqual(actual.iloc[0]["CNPJ"], "00000000000123")
         self.assertEqual(actual.iloc[0]["Valor Serviço"], 1234.56)
-        self.assertEqual(actual.iloc[0]["Valor Fatura"], 0)
+        self.assertTrue(pd.isna(actual.iloc[0]["Valor Fatura"]))
+        self.assertEqual(len(actual.attrs["quality_issues"]), 1)
         self.assertIn(" Numero NF ", original.columns)
 
     def test_fs10n_retains_rows_and_drops_empty_header(self):
-        original = pd.DataFrame({" Montante em moeda interna ": ["10", "invalido"], float("nan"): [1, 2]})
+        original = pd.DataFrame({" Montante em moeda interna ": ["10", "-2,50"], float("nan"): [1, 2]})
         actual = normalize_fs10n(original)
         self.assertEqual(actual.columns.tolist(), ["Montante em moeda interna"])
-        self.assertEqual(actual["Montante em moeda interna"].tolist(), [10, 0])
+        self.assertEqual(actual["Montante em moeda interna"].tolist(), [10, -2.5])
+
+    def test_locale_and_numeric_money_are_not_multiplied(self):
+        original = pd.DataFrame({"Valor Serviço": ["1234.56", "1.234,56", 1234.56, "1,234.56", "R$ 1.234,56", "(1.234,56)"]})
+        normalized = normalize_prefeitura(original)
+        self.assertEqual(normalized["Valor Serviço"].tolist(), [1234.56] * 5 + [-1234.56])
+        pd.testing.assert_frame_equal(normalize_prefeitura(normalized), normalized)
+
+    def test_required_money_rejects_invalid_missing_and_ambiguous_values(self):
+        for value in ("invalido", None, float("inf"), "1.234", True):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Valor Serviço"):
+                normalize_prefeitura(pd.DataFrame({"Valor Serviço": [value]}))
+        with self.assertRaisesRegex(ValueError, "FS10N"):
+            normalize_fs10n(pd.DataFrame({"Montante em moeda interna": ["invalido"]}))
+
+    def test_identifier_cleanup_removes_only_integer_suffix(self):
+        actual = normalize_nf(pd.Series(["00123.0", "123.01", "123.000", None, "0001"]))
+        self.assertEqual(actual.tolist(), ["00123", "123.01", "123", "", "0001"])
 
 
 if __name__ == "__main__":

@@ -1,30 +1,30 @@
-"""Leitura das três fontes, sem regras de conciliação ou escrita de arquivos."""
+"""Leitura com validação de layout e preservação dos identificadores."""
 
 import logging
 from pathlib import Path
 
 import pandas as pd
 
+from src.normalization import clean_columns
+from src.validation import REQUIRED_COLUMNS, validate_layout
+
 logger = logging.getLogger(__name__)
 
 
 def read_prefeitura(file_path: Path) -> pd.DataFrame:
-    # Identificadores são texto: zeros à esquerda fazem parte do dado original.
-    identifiers = {
-        column: str
-        for column in (
-            "CNPJ", "Numero NF", "Numerp RPS", "NF Substituida por",
-            "Chave de acesso da NFS-e", "Código de Autenticidade",
-        )
-    }
-    logger.info("Lendo Prefeitura: %s", file_path)
+    identifiers = {column: str for column in (
+        "CNPJ", "Numero NF", "Numero RPS", "Numerp RPS", "NF Substituida por",
+        "Chave de acesso da NFS-e", "Código de Autenticidade",
+    )}
     last_error = None
-    for encoding in ("utf-8", "latin1", "cp1252"):
+    for encoding in ("utf-8-sig", "cp1252", "latin1"):
         try:
-            dataframe = pd.read_csv(
-                file_path, sep=";", encoding=encoding,
-                dtype=identifiers, low_memory=False,
-            )
+            header = pd.read_csv(file_path, sep=";", encoding=encoding, nrows=0).columns
+            types = {column: str for column in header if str(column).strip() in identifiers}
+            dataframe = clean_columns(pd.read_csv(
+                file_path, sep=";", encoding=encoding, dtype=types, low_memory=False,
+            ))
+            validate_layout(dataframe, "Prefeitura")
             logger.info("Prefeitura: %s linhas (%s)", len(dataframe), encoding)
             return dataframe
         except UnicodeDecodeError as error:
@@ -33,18 +33,26 @@ def read_prefeitura(file_path: Path) -> pd.DataFrame:
 
 
 def read_fs10n(file_path: Path) -> pd.DataFrame:
-    logger.info("Lendo FS10N: %s", file_path)
-    # Preserva a leitura original: cabeçalho separado, sem inferir tipos por coluna.
     raw = pd.read_excel(file_path, header=None, engine="openpyxl")
-    dataframe = raw.iloc[1:].copy()
-    dataframe.columns = raw.iloc[0].tolist()
+    required = REQUIRED_COLUMNS["FS10N"]
+    header = next((position for position in range(min(20, len(raw)))
+                   if required.issubset({str(value).strip() for value in raw.iloc[position]})), None)
+    if header is None:
+        raise ValueError("FS10N: cabeçalho obrigatório não encontrado nas primeiras 20 linhas")
+    dataframe = raw.iloc[header + 1:].copy()
+    dataframe.columns = [str(value).strip() for value in raw.iloc[header]]
     dataframe.reset_index(drop=True, inplace=True)
-    logger.info("FS10N: %s linhas", len(dataframe))
+    validate_layout(dataframe, "FS10N")
+    logger.info("FS10N: %s linhas; cabeçalho na linha %s", len(dataframe), header + 1)
     return dataframe
 
 
 def read_zsd008(file_path: Path) -> pd.DataFrame:
-    logger.info("Lendo ZSD008: %s", file_path)
-    dataframe = pd.read_excel(file_path, engine="openpyxl")
+    identifiers = {"Nº Nota Fiscal", "N° RPS", "CNPJ"}
+    header = pd.read_excel(file_path, engine="openpyxl", nrows=0).columns
+    types = {column: str for column in header if str(column).strip() in identifiers}
+    dataframe = clean_columns(pd.read_excel(file_path, engine="openpyxl",
+                                           dtype=types))
+    validate_layout(dataframe, "ZSD008")
     logger.info("ZSD008: %s linhas", len(dataframe))
     return dataframe
