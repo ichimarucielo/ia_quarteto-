@@ -16,6 +16,7 @@ src/
     check.py             Prefeitura ativa x SAP FS10N/RV
     report.py            Prefeitura completa x SAP ZSD008/Billing
     export.py            Exportação e publicação conjunta da execução
+    model_export.py      Preenchimento do esqueleto financeiro e caches das fórmulas
 tests/
     test_rules.py        Normalização e regras de presença
     test_controls.py     Falhas de entrada, valor, escopo e publicação
@@ -134,6 +135,43 @@ linha FS10N sem data válida. Corrija/confirme os extratos antes de solicitar um
 fechamento estritamente mensal; a opção de análise sem período mantém esses
 pontos visíveis.
 
+## Corpo dos relatórios e modelos esperados
+
+O layout padrão do CLI é `--layout modelo`. Ele preenche os arquivos de
+`data/resultado_esperado` preservando abas, organização, cores, mesclagens e
+agrupamentos financeiros. São usados somente os três extratos da execução;
+os números do modelo não são reaproveitados como dados atuais. `--layout tabular`
+mantém disponível a exportação técnica anterior, com as mesmas regras de conciliação.
+
+O Check restaura SAP x Prefeitura, Prefeitura emitida/cancelada, razão, notas de
+débito, movimento por conta, candidatos a cancelamento e a área de reclassificações.
+O Report restaura Análise por conta/plataforma, subtotais, SAP x Prefeitura, as
+visões de notas, setup e contratos e as áreas de histórico. Os diagnósticos
+de presença, valor e qualidade continuam em abas adicionais.
+
+Regras de disponibilidade:
+
+- O mapeamento conta/plataforma vem das linhas do modelo de Análise. Produtos
+  que não correspondem a esse mapeamento ficam em `Produtos_sem_mapeamento`;
+  o valor não classificado é explicitado na Análise e não desaparece do total recebido.
+- Comparativos anteriores, histórico de receita e reclassificações aprovadas não
+  são inferidos dos três extratos. Esses blocos ficam marcados como `n.a.` e pendentes.
+- A aba BALANCETE contém o movimento FS10N recebido por conta, claramente identificado;
+  não é apresentada como saldo inicial/final de um balancete que não foi fornecido.
+- EF/DG e DZ com texto de cancelamento são candidatos de revisão. A correspondência
+  com Prefeitura usa somente referência exata disponível. Não há extração aproximada
+  de NF em texto, aprovação automática ou cálculo presumido de ISS/PIS/COFINS.
+- As legendas das abas não pressupõem outubro. Um único período observado pode ser
+  exibido como referência não validada; extratos com múltiplos períodos usam “Atual”.
+  A opção `--competencia` com `--criterio-data` continua sendo o controle estrito do recorte.
+
+As fórmulas internas são gravadas com valores calculados a partir das fontes atuais,
+para visualização imediata, e o Excel permanece com recálculo automático habilitado.
+Nomes e links externos obsoletos herdados dos modelos são removidos. Os modelos
+originais não são sobrescritos. Seu hash e as pendências constam no manifesto da
+publicação. No layout modelo, `sheets` registra linhas usadas, incluindo cabeçalhos
+e avisos; `sheet_rows_kind` explicita essa convenção.
+
 ## Publicação e integração
 
 Cada execução cria uma pasta exclusiva em `data/output/<run_id>/`, contendo:
@@ -181,6 +219,26 @@ Os testes de setembro verificam independentemente: 2.239 NFs da Prefeitura, 2.20
 do Billing, 2.097 comuns, 142 só na Prefeitura e 112 só no Billing; total de 254
 ausências e R$ 812.818,54 de diferença. O Check tem 113 exceções, somando
 R$ 4.472.099,73. Esses controles não representam aceite fiscal dos extratos.
+
+## Painel Geral integrado
+
+O layout padrão `modelo` publica também `Painel_Geral_Faturamento.xlsx`, além
+de Check e Report. O painel cruza Prefeitura, ZSD008 e os documentos RV da FS10N
+por NF normalizada, preservando zeros à esquerda e os diagnósticos canônicos dos
+dois relatórios. Exibe KPIs, categorias de alerta e as dez NFs com alerta de maior
+valor nominal; os detalhes completos permanecem filtráveis nas abas de apoio.
+
+O total com alerta conta cada NF uma única vez, mesmo quando há vários motivos.
+Diferenças só são calculadas quando as duas fontes estão presentes; ausência
+não vira zero. Referências SAP ausentes, zero ou compostas ficam separadas.
+Movimento por conta não representa balancete de saldos, e valor nominal não é
+estimativa de perda. O modelo visual do painel fica em
+`data/templates/Painel_Geral_Template.xlsx`; o preenchimento usa as dependências
+Python existentes, sem exigir Node na máquina executora.
+
+Os três arquivos e seus hashes são publicados atomicamente no mesmo diretório.
+`--layout tabular` preserva as duas saídas técnicas anteriores. O painel não
+substitui a validação de competência nem o aceite de negócio.
 
 ## Limites que continuam exigindo regra de negócio
 

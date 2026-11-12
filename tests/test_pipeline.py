@@ -124,7 +124,7 @@ class PipelineTests(unittest.TestCase):
     def test_cli_publishes_complete_run_with_manifest(self):
         with tempfile.TemporaryDirectory(prefix="test-quarteto-", dir=ROOT) as directory:
             with patch("main.configure_logging"), patch("main.build_workbooks", return_value=self.workbooks):
-                outputs = main.main(self.arguments("--output-dir", directory))
+                outputs = main.main(self.arguments("--output-dir", directory, "--layout", "tabular"))
             self.assertEqual(len(outputs), 2)
             self.assertEqual(outputs[0].parent, outputs[1].parent)
             self.assertNotEqual(outputs[0].parent, Path(directory))

@@ -52,6 +52,7 @@ def build_workbooks(
     }
     for sheets in workbooks.values():
         sheets["Controle_Entradas"] = control.copy()
+        sheets["Controle_Entradas"].attrs["layout_sources"] = sources
     return workbooks
 
 
@@ -88,6 +89,8 @@ def get_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         parser.add_argument(f"--{source}", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "data/output")
     parser.add_argument("--analisar", action="store_true", help="Inspeciona sem gerar arquivos.")
+    parser.add_argument("--layout", choices=("modelo", "tabular"), default="modelo",
+                        help="modelo preserva o esqueleto de data/resultado_esperado; tabular mantém a exportação técnica.")
     parser.add_argument("--competencia", help="Mês YYYY-MM a validar, sem descartar registros.")
     parser.add_argument("--criterio-data", choices=("emissao", "competencia"),
                         help="Campo de data usado para validar o mês informado.")
@@ -125,7 +128,11 @@ def main(argv: list[str] | None = None) -> list[Path]:
             print_analysis(workbooks)
             return []
         control = next(iter(workbooks.values()))["Controle_Entradas"]
-        outputs = publish_run(workbooks, args.output_dir, control.attrs["execution"])
+        if args.layout == "modelo":
+            from src.overview import OUTPUT, build_overview
+            workbooks[OUTPUT] = build_overview(control.attrs["layout_sources"], workbooks)
+        outputs = publish_run(workbooks, args.output_dir, control.attrs["execution"],
+                              layout=args.layout, layout_sources=control.attrs.get("layout_sources"))
     except (ValueError, OSError) as error:
         logger.error("Fechamento não publicado: %s", error)
         raise SystemExit(str(error)) from error

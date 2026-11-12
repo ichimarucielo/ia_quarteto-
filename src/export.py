@@ -30,6 +30,7 @@ def export_workbook(sheets: Mapping[str, pd.DataFrame], output_path: Path) -> Pa
 def publish_run(
     workbooks: Mapping[str, Mapping[str, pd.DataFrame]], output_dir: Path,
     metadata: dict | None = None,
+    *, layout: str = "tabular", layout_sources: dict | None = None,
 ) -> list[Path]:
     """Prepara todos os arquivos antes de publicar; nunca sobrescreve históricos."""
     for name in workbooks:
@@ -37,6 +38,10 @@ def publish_run(
             raise ValueError(f"Nome de saída inválido: {name}")
     if not workbooks:
         raise ValueError("Nenhum relatório para publicar")
+    if layout not in {"modelo", "tabular"}:
+        raise ValueError("Layout inválido")
+    if layout == "modelo" and not layout_sources:
+        raise ValueError("Fontes da execução ausentes para preencher o modelo financeiro")
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ_") + uuid4().hex[:12]
@@ -45,10 +50,22 @@ def publish_run(
         staging = Path(staging_name)
         outputs = {}
         for name, sheets in workbooks.items():
-            path = export_workbook(sheets, staging / name)
+            presentation = {}
+            path = staging / name
+            if layout == "modelo":
+                from src.overview import OUTPUT
+                if name == OUTPUT:
+                    from src.overview_export import export_overview
+                    presentation = export_overview(sheets, path, metadata or {})
+                else:
+                    from src.model_export import export_model
+                    presentation = export_model(sheets, path, layout_sources, metadata or {})
+            else:
+                export_workbook(sheets, path)
             outputs[name] = {
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                 "sheets": {sheet: len(frame) for sheet, frame in sheets.items()},
+                **presentation,
             }
         manifest = {
             "schema_version": 1, "run_id": run_id,
