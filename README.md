@@ -207,8 +207,10 @@ revisão fiscal pendente; ausência de candidato permanece nula, nunca zero fict
 Meses anteriores, imagens SAP, saldos contábeis e aprovações ausentes não são inventados.
 
 `--layout tabular` conserva as duas saídas canônicas técnicas. `--layout referencia`
-é a opção visual legada, dependente de `data/resultado_esperado` e do template do
+é a opção visual legada, dependente de `data/templates/referencia` e do template do
 painel; é separada da entrega operacional padrão.
+`data/resultado_esperado` contém os três resultados operacionais atualizados e seu
+manifesto de origem. Esses arquivos são exemplos de saída, não templates de entrada.
 No padrão, o manifesto usa `presentation_contract=operational_data_v1` e registra
 linhas de dados sem cabeçalhos em `sheets`, além da regra de cancelamentos e
 quantidades de documentos SAP e linhas separadas para revisão.

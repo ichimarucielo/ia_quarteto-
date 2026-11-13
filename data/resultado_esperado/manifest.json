@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "run_id": "20261113T120709_603829Z_13f0d86e77d3",
+  "created_at_utc": "2026-11-13T12:07:19.156035+00:00",
+  "status": "generated",
+  "business_approval": "pending",
+  "runtime": {
+    "pandas": "3.0.1",
+    "openpyxl": "3.1.5"
+  },
+  "inputs_and_rules": {
+    "sources": {
+      "Prefeitura": {
+        "path": "C:\\Users\\felip\\ia_quarteto-\\tmp\\operational-validation\\prefeitura.csv",
+        "sha256": "e898399c7b6d8a3877dd35d18133a2a77f9efcf67e393c9966d8fdf659466646",
+        "bytes": 1676922
+      },
+      "FS10N": {
+        "path": "C:\\Users\\felip\\ia_quarteto-\\tmp\\operational-validation\\fs10n.xlsx",
+        "sha256": "d7b5e387126233a45df12fa91c65734dd9a587eb0bef81ea4f336fc1e1c3584a",
+        "bytes": 247912
+      },
+      "ZSD008": {
+        "path": "C:\\Users\\felip\\ia_quarteto-\\tmp\\operational-validation\\zsd008.xlsx",
+        "sha256": "1c2e5f57a7104e33b2fa1d658aea10b893eb3d12c61917c66b2b7a9fffff5dc7",
+        "bytes": 367106
+      }
+    },
+    "competence": null,
+    "date_basis": null,
+    "value_tolerance": 0.01,
+    "code_sha256": {
+      "main.py": "1ffaffa5846a2b5a80c94b1baf615a13f26ef2a6afb6ae352c2457ecd281ddab",
+      "src\\check.py": "037be08f9151a537f3278e77b96f72294cedbea941afdbd5aa638cff4305f6f4",
+      "src\\export.py": "bf281ef2640579baec6e33eafc9c007aae331765d0662724b62b9f856b875797",
+      "src\\ingestion.py": "9904606eeeb2caefe8f7202e78137cabe95cffa876baa1493620513150919b77",
+      "src\\model_export.py": "16c1398c914135934c18c07899460ea0471559ec72e95139b3713fae4ed03170",
+      "src\\normalization.py": "2008957580254d024ca4fb4065434941b105aa7e6ba6eedc47ab5f3a62aa525f",
+      "src\\operational.py": "22cdd8a3c4885abbf95aed192fe749be4ff5249388cb6e6a00ffa09fbd381468",
+      "src\\overview.py": "3c225fd4d3b29b130046cf4d452174e51050e9edf34a9f8aaddfc25018cd1da5",
+      "src\\overview_export.py": "4365a3bfc05bd60ac261d28fb3bc616e3be331fddbc6fe54c2bb21139839ce51",
+      "src\\reconciliation.py": "911875647e54186e910f71125c29fd0460c06406c7aa67509f3817d83c44d973",
+      "src\\report.py": "d31226abf743a25d29c1ec00961e01a7591eb8fc6ebfbf7ee81e9cc5571bb478",
+      "src\\validation.py": "dfbeb0e6ad3af5232c04c374a1d841e3bf8747df7af49111a9aff7d76c617e87"
+    },
+    "period_validated": false,
+    "warnings": [
+      {
+        "Fonte": "Prefeitura",
+        "Verificação": "Empresa",
+        "Resultado": "AVISO",
+        "Detalhe": "Sem identificação de empresa emissora nesta fonte; confirmar escopo da extração"
+      },
+      {
+        "Fonte": "Prefeitura",
+        "Verificação": "Documento do tomador ausente",
+        "Resultado": "AVISO",
+        "Detalhe": "2; comparação cadastral indisponível nessas linhas"
+      },
+      {
+        "Fonte": "Prefeitura",
+        "Verificação": "Data NF",
+        "Resultado": "AVISO",
+        "Detalhe": "2026-10-06 00:00:00 a 2026-11-05 00:00:00; 0 datas inválidas/ausentes"
+      },
+      {
+        "Fonte": "Prefeitura",
+        "Verificação": "Data Base NF",
+        "Resultado": "AVISO",
+        "Detalhe": "2026-10-06 00:00:00 a 2026-10-31 00:00:00; 0 datas inválidas/ausentes"
+      },
+      {
+        "Fonte": "Prefeitura",
+        "Verificação": "Período",
+        "Resultado": "AVISO",
+        "Detalhe": "Sem competência e critério definidos; confirme os recortes antes do aceite"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Empresa",
+        "Resultado": "AVISO",
+        "Detalhe": "['CBPE']; 1 linhas sem empresa"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Linhas inteiras repetidas",
+        "Resultado": "AVISO",
+        "Detalhe": "4; preservadas, sem deduplicação automática"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Referências não numéricas ou inválidas",
+        "Resultado": "AVISO",
+        "Detalhe": "68; mantidas para diagnóstico, sem extração automática de NF"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Linhas SAP sem identificação documental",
+        "Resultado": "AVISO",
+        "Detalhe": "1; separadas para revisão, fora dos resumos de movimento por conta"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Data do documento",
+        "Resultado": "AVISO",
+        "Detalhe": "2026-08-24 00:00:00 a 2026-10-31 00:00:00; 0 datas inválidas/ausentes"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Data de lançamento",
+        "Resultado": "AVISO",
+        "Detalhe": "2026-10-06 00:00:00 a 2026-10-31 00:00:00; 0 datas inválidas/ausentes"
+      },
+      {
+        "Fonte": "FS10N",
+        "Verificação": "Período",
+        "Resultado": "AVISO",
+        "Detalhe": "Sem competência e critério definidos; confirme os recortes antes do aceite"
+      },
+      {
+        "Fonte": "ZSD008",
+        "Verificação": "Empresa",
+        "Resultado": "AVISO",
+        "Detalhe": "Sem identificação de empresa emissora nesta fonte; confirmar escopo da extração"
+      },
+      {
+        "Fonte": "ZSD008",
+        "Verificação": "Documento do tomador ausente",
+        "Resultado": "AVISO",
+        "Detalhe": "2; comparação cadastral indisponível nessas linhas"
+      },
+      {
+        "Fonte": "ZSD008",
+        "Verificação": "Data Emi NF",
+        "Resultado": "AVISO",
+        "Detalhe": "Coluna ausente; cobertura de data não validada"
+      },
+      {
+        "Fonte": "ZSD008",
+        "Verificação": "Data RPS",
+        "Resultado": "AVISO",
+        "Detalhe": "2026-10-06 00:00:00 a 2026-10-30 00:00:00; 0 datas inválidas/ausentes"
+      },
+      {
+        "Fonte": "ZSD008",
+        "Verificação": "Período",
+        "Resultado": "AVISO",
+        "Detalhe": "Sem competência e critério definidos; confirme os recortes antes do aceite"
+      }
+    ],
+    "operational": {
+      "account_mapping": {
+        "path": "config\\platform_accounts.csv",
+        "sha256": "1c765ed978e9cfecac5c3c291c3de4f2da4818d2ad0369651d241f41de9fc9d8",
+        "rows": 33
+      },
+      "sap_document_rows": 2689,
+      "sap_review_rows": 1,
+      "cancellation_rule": "full_tokens_nf_rps_no_fiscal_approval"
+    }
+  },
+  "outputs": {
+    "Check_Faturamento.xlsx": {
+      "sha256": "b8d97dff9619298c2a1bfb284c92a214190ddcbfdc97b1538b942f07f27a5a3f",
+      "sheets": {
+        "Insights": 23,
+        "SAP x Prefeitura": 8,
+        "Prefeitura - Notas emitidas": 2222,
+        "Prefeitura completo canceladas": 21,
+        "Notas emitidas - Razão": 2627,
+        "Estornadas - Razão": 26,
+        "Nota Débito": 20,
+        "BALANCETE": 16,
+        "Cancelamento NF": 21,
+        "Cancelamento NFs": 46,
+        "Prefeitura - Canceladas": 21,
+        "Reclassificações - Ok": 0,
+        "Resumo por Tipo": 7,
+        "Linhas SAP para Revisão": 1,
+        "Excecoes": 1,
+        "Divergencias_Valor": 0,
+        "RV_Sem_Prefeitura_Ativa": 50,
+        "Controle_Entradas": 32
+      },
+      "layout": "dados",
+      "presentation_contract": "operational_data_v1",
+      "visible_sheets": [
+        "Insights",
+        "SAP x Prefeitura",
+        "Prefeitura - Notas emitidas",
+        "Prefeitura completo canceladas",
+        "Notas emitidas - Razão",
+        "Estornadas - Razão",
+        "Nota Débito",
+        "BALANCETE",
+        "Cancelamento NF",
+        "Cancelamento NFs",
+        "Prefeitura - Canceladas",
+        "Reclassificações - Ok",
+        "Resumo por Tipo",
+        "Linhas SAP para Revisão",
+        "Excecoes",
+        "Divergencias_Valor",
+        "RV_Sem_Prefeitura_Ativa"
+      ],
+      "sheet_rows_kind": "data_rows_excluding_headers"
+    },
+    "Report_Faturamento.xlsx": {
+      "sha256": "729bc6a005780e8c80306bf0131cc8e93941c4f9f3f916d18ba1197fdd6e8a6b",
+      "sheets": {
+        "Insights": 23,
+        "Análise": 27,
+        "SAP x Prefeitura": 12,
+        "Notas Emitidas": 2601,
+        "Setup": 38,
+        "Contratos Cielo": 17,
+        "BALANCETE": 16,
+        "Receita por Mês": 27,
+        "AntiFraude": 608,
+        "Resumo por Cliente": 1250,
+        "Produtos sem Mapeamento": 1,
+        "Nao_Conciliadas": 32,
+        "Divergencias_Valor": 0,
+        "Canceladas_Billing": 4,
+        "Cadastro_Divergente": 0,
+        "Controle_Entradas": 32
+      },
+      "layout": "dados",
+      "presentation_contract": "operational_data_v1",
+      "visible_sheets": [
+        "Insights",
+        "Análise",
+        "SAP x Prefeitura",
+        "Notas Emitidas",
+        "Setup",
+        "Contratos Cielo",
+        "BALANCETE",
+        "Receita por Mês",
+        "AntiFraude",
+        "Resumo por Cliente",
+        "Produtos sem Mapeamento",
+        "Nao_Conciliadas",
+        "Divergencias_Valor",
+        "Canceladas_Billing",
+        "Cadastro_Divergente"
+      ],
+      "sheet_rows_kind": "data_rows_excluding_headers"
+    },
+    "Painel_Geral_Faturamento.xlsx": {
+      "sha256": "b4c8d7d038eb329d2663e397bc207fd65be1999a2cb50ad06bd739f5a188a6ed",
+      "sheets": {
+        "Insights": 16,
+        "Diagnósticos": 7,
+        "Conciliação por NF": 2258,
+        "Movimento por conta": 16,
+        "RV sem referência": 5,
+        "Prioridades": 37,
+        "Controle das fontes": 32
+      },
+      "layout": "dados",
+      "presentation_contract": "operational_data_v1",
+      "visible_sheets": [
+        "Insights",
+        "Diagnósticos",
+        "Conciliação por NF",
+        "Movimento por conta",
+        "RV sem referência",
+        "Prioridades"
+      ],
+      "sheet_rows_kind": "data_rows_excluding_headers"
+    }
+  }
+}

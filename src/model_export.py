@@ -464,9 +464,9 @@ def _cache_values(path, cache):
 
 def export_model(sheets, output_path, sources, metadata):
     kind = "Check" if output_path.name.startswith("Check_") else "Report"
-    templates = list((ROOT / "data/resultado_esperado").glob(f"{kind}*.xlsx"))
+    templates = list((ROOT / "data/templates/referencia").glob(f"{kind}*.xlsx"))
     if len(templates) != 1:
-        raise ValueError(f"Defina exatamente um modelo {kind} em data/resultado_esperado.")
+        raise ValueError(f"Defina exatamente um modelo {kind} em data/templates/referencia.")
     template = templates[0]
     workbook = load_workbook(template, keep_links=False, data_only=False)
     template_states = {sheet: sheet.sheet_state for sheet in workbook}

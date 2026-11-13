@@ -42,7 +42,7 @@ class ModelExportTests(unittest.TestCase):
 
     def test_all_expected_sections_and_formats_are_preserved(self):
         check = self.formulas["Check_Faturamento.xlsx"]
-        expected = load_workbook(next((ROOT / "data/resultado_esperado").glob("Check*.xlsx")), read_only=False, keep_links=False)
+        expected = load_workbook(next((ROOT / "data/templates/referencia").glob("Check*.xlsx")), read_only=False, keep_links=False)
         try:
             self.assertEqual(check.sheetnames[:len(expected.sheetnames)], expected.sheetnames)
             self.assertEqual(copy(check["SAP x Prefeitura"]["B7"].fill), copy(expected["SAP x Prefeitura"]["B7"].fill))
@@ -59,7 +59,7 @@ class ModelExportTests(unittest.TestCase):
             self.assertIn(name, report.sheetnames)
         self.assertTrue(any(name.startswith("Notas Emitidas ") for name in report.sheetnames))
         self.assertNotIn("Notas Emitidas Outubro 2026", report.sheetnames)
-        reference = load_workbook(next((ROOT / "data/resultado_esperado").glob("Report*.xlsx")), keep_links=False)
+        reference = load_workbook(next((ROOT / "data/templates/referencia").glob("Report*.xlsx")), keep_links=False)
         try:
             for address in ("E1", "E2", "H1", "I1", "J1"):
                 self.assertEqual(copy(report["Análise"][address].font), copy(reference["Análise"][address].font))
@@ -150,7 +150,7 @@ class ModelExportTests(unittest.TestCase):
             self.assertEqual(record["layout"], "modelo")
             self.assertTrue(record["pending_blocks"])
             self.assertEqual(record["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
-            template = ROOT / "data/resultado_esperado" / record["template"]
+            template = ROOT / "data/templates/referencia" / record["template"]
             self.assertEqual(record["template_sha256"], hashlib.sha256(template.read_bytes()).hexdigest())
             self.assertEqual(set(record["sheets"]), set(self.formulas[path.name].sheetnames))
             self.assertEqual(record["presentation_contract"], "financial_reference_v1")
