@@ -26,16 +26,18 @@ class ModelExportTests(unittest.TestCase):
         control = cls.books["Check_Faturamento.xlsx"]["Controle_Entradas"]
         cls.sources = control.attrs["layout_sources"]
         cls.outputs = publish_run(cls.books, Path(cls.directory.name) / "output", control.attrs["execution"],
-                                  layout="modelo", layout_sources=cls.sources)
+                                  layout="referencia", layout_sources=cls.sources)
         cls.values = {path.name: load_workbook(path, data_only=True) for path in cls.outputs}
         cls.formulas = {path.name: load_workbook(path, data_only=False) for path in cls.outputs}
         for workbook in [*cls.values.values(), *cls.formulas.values()]:
             cls.addClassCleanup(workbook.close)
 
-    def test_default_cli_restores_model_and_tabular_remains_explicit(self):
+    def test_default_cli_uses_data_and_legacy_layout_is_explicit(self):
         args = [part for flag, path in zip(("prefeitura", "fs10n", "zsd008"), self.inputs)
                 for part in (f"--{flag}", str(path))]
-        self.assertEqual(main.get_arguments(args).layout, "modelo")
+        self.assertEqual(main.get_arguments(args).layout, "dados")
+        self.assertEqual(main.get_arguments([*args, "--layout", "modelo"]).layout, "dados")
+        self.assertEqual(main.get_arguments([*args, "--layout", "referencia"]).layout, "referencia")
         self.assertEqual(main.get_arguments([*args, "--layout", "tabular"]).layout, "tabular")
 
     def test_all_expected_sections_and_formats_are_preserved(self):

@@ -11,13 +11,38 @@ from typing import Mapping
 from uuid import uuid4
 
 import pandas as pd
+from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 
 def export_workbook(sheets: Mapping[str, pd.DataFrame], output_path: Path) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(output_path, engine="openpyxl") as writer:
         for name, dataframe in sheets.items():
-            dataframe.to_excel(writer, sheet_name=name, index=False)
+            dataframe.to_excel(writer, sheet_name=name, index=False, freeze_panes=(1, 0))
+            worksheet = writer.sheets[name]
+            worksheet.auto_filter.ref = worksheet.dimensions
+            worksheet.sheet_view.showGridLines = False
+            worksheet.row_dimensions[1].height = 25
+            for index, column in enumerate(dataframe.columns, 1):
+                header = worksheet.cell(1, index)
+                header.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+                header.fill = PatternFill("solid", fgColor="203864")
+                sample = dataframe[column].head(100).dropna().astype(str)
+                width = max([len(str(column)), *sample.map(len).tolist()], default=12)
+                worksheet.column_dimensions[get_column_letter(index)].width = min(48, max(15, width + 2))
+                if pd.api.types.is_datetime64_any_dtype(dataframe[column]):
+                    number_format = "dd/mm/yyyy"
+                elif pd.api.types.is_numeric_dtype(dataframe[column]):
+                    text = str(column).casefold()
+                    count = text.startswith(("qtd", "quantidade", "linhas", "nfs", "linha origem"))
+                    number_format = "#,##0" if count else "#,##0.00"
+                else:
+                    continue
+                for row in worksheet.iter_rows(min_row=2, min_col=index, max_col=index):
+                    row[0].number_format = number_format
+            if name in {"Controle_Entradas", "Controle das fontes"} and len(sheets) > 1:
+                worksheet.sheet_state = "hidden"
         # As saídas são valores calculados em Python; texto de input não vira fórmula.
         for worksheet in writer.sheets.values():
             for row in worksheet.iter_rows():
@@ -38,10 +63,17 @@ def publish_run(
             raise ValueError(f"Nome de saída inválido: {name}")
     if not workbooks:
         raise ValueError("Nenhum relatório para publicar")
-    if layout not in {"modelo", "tabular"}:
+    if layout == "modelo":
+        layout = "dados"  # Compatibilidade com o catálogo já instalado no MELLO BOT.
+    if layout not in {"dados", "referencia", "tabular"}:
         raise ValueError("Layout inválido")
-    if layout == "modelo" and not layout_sources:
-        raise ValueError("Fontes da execução ausentes para preencher o modelo financeiro")
+    if layout in {"dados", "referencia"} and not layout_sources:
+        raise ValueError("Fontes da execução ausentes para preparar as abas operacionais")
+    metadata = dict(metadata or {})
+    if layout == "dados":
+        from src.operational import prepare_operational
+        workbooks, operational = prepare_operational(workbooks, layout_sources)
+        metadata["operational"] = operational
     output_dir = Path(output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ_") + uuid4().hex[:12]
@@ -52,7 +84,7 @@ def publish_run(
         for name, sheets in workbooks.items():
             presentation = {}
             path = staging / name
-            if layout == "modelo":
+            if layout == "referencia":
                 from src.overview import OUTPUT
                 if name == OUTPUT:
                     from src.overview_export import export_overview
@@ -62,6 +94,9 @@ def publish_run(
                     presentation = export_model(sheets, path, layout_sources, metadata or {})
             else:
                 export_workbook(sheets, path)
+                presentation = {"layout": layout, "presentation_contract": "operational_data_v1" if layout == "dados" else "technical_tables_v1",
+                                "visible_sheets": [name for name in sheets if name not in {"Controle_Entradas", "Controle das fontes"}],
+                                "sheet_rows_kind": "data_rows_excluding_headers"}
             outputs[name] = {
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                 "sheets": {sheet: len(frame) for sheet, frame in sheets.items()},

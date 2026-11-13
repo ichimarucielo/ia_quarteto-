@@ -47,6 +47,19 @@ class SeptemberTests(unittest.TestCase):
         self.assertEqual(len(check["Notas Emitidas Razao"]), 2430)
         self.assertAlmostEqual(summary["Diferença"], 4472099.73, places=6)
 
+    def test_operational_sections_preserve_september_controls_and_all_source_rows(self):
+        from src.operational import prepare_operational
+        sources = self.workbooks['Check_Faturamento.xlsx']['Controle_Entradas'].attrs['layout_sources']
+        result, _ = prepare_operational(self.workbooks, sources)
+        check, report = result['Check_Faturamento.xlsx'], result['Report_Faturamento.xlsx']
+        self.assertEqual(len(report['Nao_Conciliadas']), 254)
+        self.assertEqual(len(check['Excecoes']), 113)
+        self.assertEqual(len(report['Notas Emitidas']), 2561)
+        self.assertEqual(len(check['Prefeitura - Notas emitidas']) + len(check['Prefeitura completo canceladas']), 2239)
+        self.assertEqual(len(check['Notas emitidas - Razão']), sources['FS10N']['Tipo de documento'].str.strip().str.upper().eq('RV').sum())
+        self.assertAlmostEqual(report['Análise']['Valor'].sum(), sources['ZSD008']['Valor Bruto'].sum(), places=6)
+        self.assertAlmostEqual(report['Receita por Mês']['Valor'].sum(), sources['ZSD008']['Valor Bruto'].sum(), places=6)
+
     def test_common_values_are_compatible_and_quality_is_visible(self):
         for sheets in self.workbooks.values():
             self.assertTrue(sheets["Divergencias_Valor"].empty)

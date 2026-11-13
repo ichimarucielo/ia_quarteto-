@@ -41,7 +41,12 @@ def read_fs10n(file_path: Path) -> pd.DataFrame:
         raise ValueError("FS10N: cabeçalho obrigatório não encontrado nas primeiras 20 linhas")
     dataframe = raw.iloc[header + 1:].copy()
     dataframe.columns = [str(value).strip() for value in raw.iloc[header]]
+    blank_count = int(dataframe.isna().all(axis=1).sum())
+    dataframe = dataframe.dropna(how="all")
+    source_rows = (dataframe.index + 1).tolist()
     dataframe.reset_index(drop=True, inplace=True)
+    dataframe.attrs["source_rows"] = source_rows
+    dataframe.attrs["blank_rows_removed"] = blank_count
     validate_layout(dataframe, "FS10N")
     logger.info("FS10N: %s linhas; cabeçalho na linha %s", len(dataframe), header + 1)
     return dataframe

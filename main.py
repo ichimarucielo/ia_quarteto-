@@ -89,12 +89,14 @@ def get_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         parser.add_argument(f"--{source}", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "data/output")
     parser.add_argument("--analisar", action="store_true", help="Inspeciona sem gerar arquivos.")
-    parser.add_argument("--layout", choices=("modelo", "tabular"), default="modelo",
-                        help="modelo preserva o esqueleto de data/resultado_esperado; tabular mantém a exportação técnica.")
+    parser.add_argument("--layout", choices=("dados", "modelo", "tabular", "referencia"), default="dados",
+                        help="dados: insights e abas operacionais; modelo é alias compatível com o Mello; referencia é o visual legado opcional.")
     parser.add_argument("--competencia", help="Mês YYYY-MM a validar, sem descartar registros.")
     parser.add_argument("--criterio-data", choices=("emissao", "competencia"),
                         help="Campo de data usado para validar o mês informado.")
     args = parser.parse_args(argv)
+    if args.layout == "modelo":
+        args.layout = "dados"
     if bool(args.competencia) != bool(args.criterio_data):
         parser.error("--competencia e --criterio-data devem ser informados juntos")
     for source in ("prefeitura", "fs10n", "zsd008"):
@@ -125,10 +127,14 @@ def main(argv: list[str] | None = None) -> list[Path]:
             competence=args.competencia, date_basis=args.criterio_data,
         )
         if args.analisar:
+            if args.layout == "dados":
+                from src.operational import prepare_operational
+                sources = next(iter(workbooks.values()))["Controle_Entradas"].attrs["layout_sources"]
+                workbooks, _ = prepare_operational(workbooks, sources)
             print_analysis(workbooks)
             return []
         control = next(iter(workbooks.values()))["Controle_Entradas"]
-        if args.layout == "modelo":
+        if args.layout in {"dados", "referencia"}:
             from src.overview import OUTPUT, build_overview
             workbooks[OUTPUT] = build_overview(control.attrs["layout_sources"], workbooks)
         outputs = publish_run(workbooks, args.output_dir, control.attrs["execution"],

@@ -85,6 +85,18 @@ def parse_dates(series: pd.Series) -> pd.Series:
     return pd.to_datetime(series.map(parse), errors="coerce")
 
 
+def sap_document_mask(frame: pd.DataFrame) -> pd.Series:
+    """Linhas monetárias sem identificação ficam em revisão, fora dos movimentos."""
+    identified = pd.Series(False, index=frame.index)
+    for column in ("Referência", "Nº documento", "Conta"):
+        if column in frame:
+            values = normalize_nf(frame[column])
+            identified |= values.ne("") & ~values.str.lower().isin({"nan", "none", "0"})
+    if "Tipo de documento" in frame:
+        identified |= normalize_status(frame["Tipo de documento"]).ne("")
+    return identified
+
+
 def control_inputs(
     sources: dict[str, pd.DataFrame], *, competence: str | None = None,
     date_basis: str | None = None,
@@ -113,8 +125,12 @@ def control_inputs(
         duplicates = int(frame.duplicated().sum())
         add("Linhas inteiras repetidas", "AVISO" if duplicates else "OK", f"{duplicates}; preservadas, sem deduplicação automática")
         if source == "FS10N":
+            add("Linhas totalmente vazias removidas", "INFO", frame.attrs.get("blank_rows_removed", 0))
             count = int((~valid_nf(frame[key])).sum())
             add("Referências não numéricas ou inválidas", "AVISO" if count else "OK", f"{count}; mantidas para diagnóstico, sem extração automática de NF")
+            unidentified = int((~sap_document_mask(frame)).sum())
+            add("Linhas SAP sem identificação documental", "AVISO" if unidentified else "OK",
+                f"{unidentified}; separadas para revisão, fora dos resumos de movimento por conta")
         if "CNPJ" in frame:
             missing_customer = int(normalize_tax_id(frame["CNPJ"]).eq("").sum())
             add("Documento do tomador ausente", "AVISO" if missing_customer else "OK",
@@ -125,7 +141,8 @@ def control_inputs(
                     raise ValueError(f"{source}: coluna {column} necessária para validar o período")
                 add(column, "AVISO", "Coluna ausente; cobertura de data não validada")
                 continue
-            dates = parse_dates(frame[column])
+            dated_frame = frame.loc[sap_document_mask(frame)] if source == "FS10N" else frame
+            dates = parse_dates(dated_frame[column])
             invalid = int(dates.isna().sum())
             detail = f"{dates.min()} a {dates.max()}; {invalid} datas inválidas/ausentes"
             add(column, "AVISO" if invalid or not competence else "INFO", detail)
