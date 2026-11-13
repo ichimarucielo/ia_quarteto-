@@ -9,12 +9,18 @@ from openpyxl.utils import get_column_letter
 from openpyxl.workbook.properties import CalcProperties
 
 from src.model_export import MONEY, _put, _formula, _cache_values
+from src.normalization import sap_label
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "data/templates/Painel_Geral_Template.xlsx"
 
 
 def export_overview(sheets, path, metadata):
     book = load_workbook(TEMPLATE, keep_links=False)
+    for sheet in book:
+        for row in sheet:
+            for cell in row:
+                if isinstance(cell.value, str) and cell.data_type != "f":
+                    cell.value = sap_label(cell.value)
     cache = {}
     for name, frame in sheets.items():
         ws = book[name] if name in book.sheetnames else book.create_sheet(name)
@@ -52,7 +58,7 @@ def export_overview(sheets, path, metadata):
     priorities = sheets["Prioridades"].head(10)
     for row, record in enumerate(priorities.to_dict("records"), 28):
         for column, field in ((1, "NF"), (3, "Motivos"), (7, "Valor Prefeitura"),
-                              (10, "Valor Billing"), (13, "Maior valor nominal")):
+                              (10, "Valor SAP"), (13, "Maior valor nominal")):
             value = record[field]
             # Nunca converte ausência de fonte em zero.
             _put(panel, row, column, "n.a." if value is None or (isinstance(value, float) and value != value) else value)

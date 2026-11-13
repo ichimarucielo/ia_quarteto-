@@ -6,15 +6,15 @@ import pandas as pd
 
 from src.normalization import normalize_nf, normalize_status, normalize_tax_id, valid_nf
 
-BILLING_COLUMNS = [
-    "Razão Social", "CNPJ", "Descrição", "Nº Nota Fiscal", "N° RPS", "Fatura Billing",
+SAP_COLUMNS = [
+    "Razão Social", "CNPJ", "Descrição", "Nº Nota Fiscal", "N° RPS", "Fatura SAP",
     "Data RPS", "Valor Bruto", "Período", "Data Vencimento", "Discriminação",
     "Link  NFS-e", "Link  Boleto", "Qtde Transação", "Preço Unitário", "Substituição",
 ]
 REQUIRED_COLUMNS = {
     "Prefeitura": {"Numero NF", "Tomador", "Valor Serviço", "Nf Ativa"},
     "FS10N": {"Referência", "Tipo de documento", "Montante em moeda interna"},
-    "ZSD008": set(BILLING_COLUMNS),
+    "ZSD008": set(SAP_COLUMNS),
 }
 DATE_COLUMNS = {
     "Prefeitura": {"emissao": "Data NF", "competencia": "Data Base NF"},

@@ -90,10 +90,10 @@ class ModelExportTests(unittest.TestCase):
         self.assertEqual(check["Prefeitura - Notas emitidas"].max_row - 2, len(active))
         self.assertAlmostEqual(check["SAP x Prefeitura"]["D3"].value, active["Valor Serviço"].sum(), places=6)
         report = self.values["Report_Faturamento.xlsx"]
-        billing = self.sources["ZSD008"]
+        zsd008 = self.sources["ZSD008"]
         detail = report[next(name for name in report.sheetnames if name.startswith("Notas Emitidas "))]
-        self.assertEqual(detail.max_row - 2, len(billing))
-        self.assertAlmostEqual(detail["C1"].value, billing["Valor Bruto"].sum(), places=6)
+        self.assertEqual(detail.max_row - 2, len(zsd008))
+        self.assertAlmostEqual(detail["C1"].value, zsd008["Valor Bruto"].sum(), places=6)
         self.assertEqual(check["Excecoes"].max_row - 1, 113)
         self.assertEqual(report["Nao_Conciliadas"].max_row - 1, 254)
 
@@ -121,9 +121,9 @@ class ModelExportTests(unittest.TestCase):
         self.assertAlmostEqual(analysis["F28"].value, analysis["E28"].value, places=6)
         names = [analysis.cell(row, 4).value for row in range(8, 64)
                  if str(analysis.cell(row, 2).value or "").isdigit()]
-        billing = self.sources["ZSD008"]
-        mask = billing["Descrição"].str.strip().str.casefold().isin({str(name).strip().casefold() for name in names})
-        self.assertAlmostEqual(analysis["E2"].value, billing.loc[mask, "Valor Bruto"].sum(), places=6)
+        zsd008 = self.sources["ZSD008"]
+        mask = zsd008["Descrição"].str.strip().str.casefold().isin({str(name).strip().casefold() for name in names})
+        self.assertAlmostEqual(analysis["E2"].value, zsd008.loc[mask, "Valor Bruto"].sum(), places=6)
 
     def test_no_external_formulas_or_formula_errors_survive(self):
         for workbook in self.formulas.values():

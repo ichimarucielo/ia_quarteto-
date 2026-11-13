@@ -13,8 +13,9 @@ from src.export import MONEY_FORMAT, publish_run
 from src.ingestion import read_fs10n
 from src.operational import cancellation_review, clean_rows, prepare_operational
 from src.overview import OUTPUT, build_overview
-from src.report import BILLING_COLUMNS, build_report
+from src.report import SAP_COLUMNS, build_report
 from src.validation import control_inputs
+from src.normalization import clean_columns
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,17 +36,17 @@ def sample(month=6):
     sap['Data do documento'] = sap['Data de lançamento'] = date
     sap.loc[5, ['Data do documento', 'Data de lançamento']] = pd.NaT
     sap.attrs['source_rows'] = [4, 5, 6, 7, 8, 10]
-    billing = pd.DataFrame('', index=range(3), columns=BILLING_COLUMNS)
-    billing['Nº Nota Fiscal'] = ['001', '001', '002']
-    billing['Razão Social'] = ['A', 'A', 'CIELO']
-    billing['Descrição'] = ['Antifraude', 'SETUP', 'PRODUTO NOVO']
-    billing['Valor Bruto'] = [60., 40., 40.]
-    billing['Data RPS'] = billing['Data Emi NF'] = date
-    billing['Coluna nova SAP'] = ['x', 'y', 'z']
-    sources = dict(Prefeitura=pref, FS10N=sap, ZSD008=billing)
+    zsd008 = pd.DataFrame('', index=range(3), columns=SAP_COLUMNS)
+    zsd008['Nº Nota Fiscal'] = ['001', '001', '002']
+    zsd008['Razão Social'] = ['A', 'A', 'CIELO']
+    zsd008['Descrição'] = ['Antifraude', 'SETUP', 'PRODUTO NOVO']
+    zsd008['Valor Bruto'] = [60., 40., 40.]
+    zsd008['Data RPS'] = zsd008['Data Emi NF'] = date
+    zsd008['Coluna nova SAP'] = ['x', 'y', 'z']
+    sources = dict(Prefeitura=pref, FS10N=sap, ZSD008=zsd008)
     control = control_inputs(sources)
     books = {'Check_Faturamento.xlsx': build_check(pref, sap),
-             'Report_Faturamento.xlsx': build_report(pref, billing)}
+             'Report_Faturamento.xlsx': build_report(pref, zsd008)}
     for book in books.values():
         book['Controle_Entradas'] = control.copy()
     books[OUTPUT] = build_overview(sources, books)
@@ -53,6 +54,11 @@ def sample(month=6):
 
 
 class OperationalTests(unittest.TestCase):
+    def test_old_and_current_source_headers_are_accepted_with_sap_output_names(self):
+        for header in ('Fatura Billing', 'Fatura billing', 'Fatura SAP'):
+            frame = clean_columns(pd.DataFrame({header: ['00001']}))
+            self.assertEqual(frame.columns.tolist(), ['Fatura SAP'])
+            self.assertEqual(frame.iloc[0, 0], '00001')
     def test_sections_preserve_source_records_and_partition_sap(self):
         books, sources = sample()
         result, metadata = prepare_operational(books, sources)
@@ -100,6 +106,18 @@ class OperationalTests(unittest.TestCase):
         self.assertEqual(insights.loc['Qtd NFs únicas no conjunto das fontes', 'Quantidade'], 3)
         self.assertEqual(str(insights['Quantidade'].dtype), 'Int64')
         self.assertTrue(pd.isna(insights.loc['Qtd NFs únicas no conjunto das fontes', 'Valor']))
+
+    def test_split_variants_use_existing_split_account_and_preserve_source_description(self):
+        books, sources = sample()
+        sources['ZSD008']['Descrição'] = ['STELO - Split de Pagamento BAU BC', 'stelo - split novo', 'PRODUTO NOVO']
+        result, _ = prepare_operational(books, sources)
+        report = result['Report_Faturamento.xlsx']
+        self.assertEqual(report['Notas Emitidas']['Produto'].tolist(), ['Split', 'Split', 'PRODUTO NOVO'])
+        split = report['Análise'][report['Análise']['Produto'].eq('Split')]
+        self.assertEqual(set(split['Conta Contábil']), {'4101012535'})
+        self.assertEqual(split['Valor'].sum(), 100.)
+        self.assertEqual(report['Notas Emitidas'].iloc[0]['Descrição'], 'STELO - Split de Pagamento BAU BC')
+        self.assertEqual(report['Produtos sem Mapeamento']['Descrição'].tolist(), ['PRODUTO NOVO'])
 
     def test_june_through_november_and_mixed_months_use_actual_dates(self):
         for month in range(6, 12):
@@ -195,6 +213,11 @@ class OperationalTests(unittest.TestCase):
                 for sheet in workbook:
                     self.assertFalse(sheet._images)
                     self.assertFalse(sheet._charts)
+                    self.assertNotIn('billing', sheet.title.lower())
+                    for row in sheet.iter_rows():
+                        for cell in row:
+                            if isinstance(cell.value, str):
+                                self.assertNotIn('billing', cell.value.lower())
                     self.assertEqual(sheet.sheet_state, 'hidden' if sheet.title in {'Controle_Entradas', 'Controle das fontes'} else 'visible')
                 workbook.close()
 

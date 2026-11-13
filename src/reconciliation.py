@@ -13,50 +13,50 @@ from src.validation import validate_keys
 
 
 def find_unmatched(
-    prefeitura_df: pd.DataFrame, billing_df: pd.DataFrame
+    prefeitura_df: pd.DataFrame, zsd008_df: pd.DataFrame
 ) -> pd.DataFrame:
     validate_keys(prefeitura_df, "Numero NF", "Prefeitura")
-    validate_keys(billing_df, "Nº Nota Fiscal", "ZSD008")
-    prefeitura, billing = prefeitura_df.copy(), billing_df.copy()
+    validate_keys(zsd008_df, "Nº Nota Fiscal", "ZSD008")
+    prefeitura, zsd008 = prefeitura_df.copy(), zsd008_df.copy()
     prefeitura["_nf"] = normalize_nf(prefeitura["Numero NF"])
-    billing["_nf"] = normalize_nf(billing["Nº Nota Fiscal"])
+    zsd008["_nf"] = normalize_nf(zsd008["Nº Nota Fiscal"])
     prefeitura_by_nf = prefeitura.groupby("_nf", as_index=False).agg({
         "Numero NF": "first", "Tomador": "first",
         "Valor Serviço": "sum", "Nf Ativa": "first",
     }).set_index("_nf", drop=False)
-    billing_by_nf = billing.groupby("_nf", as_index=False).agg({
+    zsd008_by_nf = zsd008.groupby("_nf", as_index=False).agg({
         "Nº Nota Fiscal": "first", "Razão Social": "first", "Valor Bruto": "sum",
     }).set_index("_nf", drop=False)
     prefeitura_keys = set(prefeitura_by_nf["_nf"])
-    billing_keys = set(billing_by_nf["_nf"])
+    zsd008_keys = set(zsd008_by_nf["_nf"])
     rows = []
-    for nf in sorted(prefeitura_keys - billing_keys):
+    for nf in sorted(prefeitura_keys - zsd008_keys):
         row = prefeitura_by_nf.loc[nf]
         rows.append({
             "Status Conciliação": "Não Conciliada",
-            "Tipo Exceção": "PREFEITURA_SEM_BILLING",
-            "NF Prefeitura": row["Numero NF"], "NF Billing": "",
-            "Cliente Prefeitura": row["Tomador"], "Cliente Billing": "",
-            "Valor Prefeitura": row["Valor Serviço"], "Valor Billing": 0,
+            "Tipo Exceção": "PREFEITURA_SEM_SAP",
+            "NF Prefeitura": row["Numero NF"], "NF SAP": "",
+            "Cliente Prefeitura": row["Tomador"], "Cliente SAP": "",
+            "Valor Prefeitura": row["Valor Serviço"], "Valor SAP": 0,
             "Diferença": row["Valor Serviço"],
-            "Motivo": "NF emitida na Prefeitura sem correspondência no Billing",
+            "Motivo": "NF emitida na Prefeitura sem correspondência no SAP",
             "Status NF Prefeitura": row["Nf Ativa"],
         })
-    for nf in sorted(billing_keys - prefeitura_keys):
-        row = billing_by_nf.loc[nf]
+    for nf in sorted(zsd008_keys - prefeitura_keys):
+        row = zsd008_by_nf.loc[nf]
         rows.append({
             "Status Conciliação": "Não Conciliada",
-            "Tipo Exceção": "BILLING_SEM_PREFEITURA",
-            "NF Prefeitura": "", "NF Billing": row["Nº Nota Fiscal"],
-            "Cliente Prefeitura": "", "Cliente Billing": row["Razão Social"],
-            "Valor Prefeitura": 0, "Valor Billing": row["Valor Bruto"],
+            "Tipo Exceção": "SAP_SEM_PREFEITURA",
+            "NF Prefeitura": "", "NF SAP": row["Nº Nota Fiscal"],
+            "Cliente Prefeitura": "", "Cliente SAP": row["Razão Social"],
+            "Valor Prefeitura": 0, "Valor SAP": row["Valor Bruto"],
             "Diferença": -row["Valor Bruto"],
-            "Motivo": "NF existente no Billing sem correspondência na Prefeitura",
+            "Motivo": "NF existente no SAP sem correspondência na Prefeitura",
             "Status NF Prefeitura": "",
         })
     return pd.DataFrame(rows, columns=[
-        "Status Conciliação", "Tipo Exceção", "NF Prefeitura", "NF Billing",
-        "Cliente Prefeitura", "Cliente Billing", "Valor Prefeitura", "Valor Billing",
+        "Status Conciliação", "Tipo Exceção", "NF Prefeitura", "NF SAP",
+        "Cliente Prefeitura", "Cliente SAP", "Valor Prefeitura", "Valor SAP",
         "Diferença", "Motivo", "Status NF Prefeitura",
     ])
 
@@ -85,32 +85,32 @@ def compare_values(
     return result[result["Diferença"].abs().gt(tolerance)].reset_index(drop=True)
 
 
-def cancelled_in_billing(
-    prefeitura_df: pd.DataFrame, billing_df: pd.DataFrame
+def cancelled_in_zsd008(
+    prefeitura_df: pd.DataFrame, zsd008_df: pd.DataFrame
 ) -> pd.DataFrame:
     cancelled = prefeitura_df[
         cancelled_status(prefeitura_df["Nf Ativa"])
     ].copy()
-    billing_values = billing_df.groupby(normalize_nf(billing_df["Nº Nota Fiscal"]))["Valor Bruto"].sum()
+    zsd008_values = zsd008_df.groupby(normalize_nf(zsd008_df["Nº Nota Fiscal"]))["Valor Bruto"].sum()
     keys = normalize_nf(cancelled["Numero NF"])
-    cancelled = cancelled[keys.isin(billing_values.index)].copy()
-    cancelled["Valor Billing"] = normalize_nf(cancelled["Numero NF"]).map(billing_values)
-    cancelled["Motivo"] = "NF cancelada na Prefeitura e presente no Billing; verificar tratamento fiscal"
+    cancelled = cancelled[keys.isin(zsd008_values.index)].copy()
+    cancelled["Valor SAP"] = normalize_nf(cancelled["Numero NF"]).map(zsd008_values)
+    cancelled["Motivo"] = "NF cancelada na Prefeitura e presente no SAP; verificar tratamento fiscal"
     return cancelled
 
 
-def compare_customers(prefeitura_df: pd.DataFrame, billing_df: pd.DataFrame) -> pd.DataFrame:
-    columns = ["NF", "CNPJ Prefeitura", "CNPJ Billing", "Motivo"]
-    if "CNPJ" not in prefeitura_df or "CNPJ" not in billing_df:
+def compare_customers(prefeitura_df: pd.DataFrame, zsd008_df: pd.DataFrame) -> pd.DataFrame:
+    columns = ["NF", "CNPJ Prefeitura", "CNPJ SAP", "Motivo"]
+    if "CNPJ" not in prefeitura_df or "CNPJ" not in zsd008_df:
         return pd.DataFrame(columns=columns)
     left = normalize_tax_id(prefeitura_df["CNPJ"]).replace("", pd.NA).groupby(
         normalize_nf(prefeitura_df["Numero NF"])
     ).first()
-    right = normalize_tax_id(billing_df["CNPJ"]).replace("", pd.NA).groupby(
-        normalize_nf(billing_df["Nº Nota Fiscal"])
+    right = normalize_tax_id(zsd008_df["CNPJ"]).replace("", pd.NA).groupby(
+        normalize_nf(zsd008_df["Nº Nota Fiscal"])
     ).first()
     common = left.index.intersection(right.index).sort_values()
-    records = [{"NF": key, "CNPJ Prefeitura": left[key], "CNPJ Billing": right[key],
+    records = [{"NF": key, "CNPJ Prefeitura": left[key], "CNPJ SAP": right[key],
                 "Motivo": "Mesmo número de NF com documento do tomador diferente; investigar identidade"}
                for key in common if pd.notna(left[key]) and pd.notna(right[key]) and left[key] != right[key]]
     return pd.DataFrame(records, columns=columns)

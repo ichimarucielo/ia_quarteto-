@@ -1,6 +1,6 @@
 # IA Quarteto
 
-Conciliação de faturamento entre Prefeitura, SAP FS10N e SAP ZSD008 (Billing).
+Conciliação de faturamento entre Prefeitura, SAP FS10N e SAP ZSD008.
 O processamento gera Check e Report com diagnósticos separados de presença,
 valor, cancelamento, cadastro e qualidade das entradas. Não emite nem cancela NFs.
 
@@ -14,7 +14,7 @@ src/
     validation.py        Layout, chaves, empresa e cobertura de datas
     reconciliation.py    Presença, comparação de valores e diagnósticos
     check.py             Prefeitura ativa x SAP FS10N/RV
-    report.py            Prefeitura completa x SAP ZSD008/Billing
+    report.py            Prefeitura completa x SAP ZSD008/SAP
     operational.py       Seções contábeis completas, insights e agregações por mês/conta
     export.py            Exportação e publicação conjunta da execução
     model_export.py      Exportação visual legada, somente quando solicitada
@@ -39,7 +39,7 @@ arquivos. O módulo de exportação recebe dados prontos e não calcula saldos.
 | --- | --- |
 | Prefeitura | Numero NF, Tomador, Valor Serviço, Nf Ativa |
 | FS10N | Referência, Tipo de documento, Montante em moeda interna |
-| ZSD008 | As 16 colunas do Report definidas em `validation.BILLING_COLUMNS` |
+| ZSD008 | As 16 colunas do Report definidas em `validation.SAP_COLUMNS` |
 
 - A Prefeitura é CSV com separador `;`; leitura UTF-8 com BOM, CP1252 ou Latin-1.
   NF, RPS, CNPJ e chaves de acesso são lidos como texto. Cabeçalhos são aparados.
@@ -79,9 +79,9 @@ das NFs comuns, usando o absoluto do saldo RV de cada NF.
 notas canceladas, referências compostas e referências inválidas. Não significa
 automaticamente SAP sem documento fiscal.
 
-**Report:** usa Prefeitura completa e Billing completo. Linhas são agregadas por
+**Report:** usa Prefeitura completa e SAP completo. Linhas são agregadas por
 NF antes da comparação. `Nao_Conciliadas` mantém somente ausências por origem:
-`PREFEITURA_SEM_BILLING` e `BILLING_SEM_PREFEITURA`.
+`PREFEITURA_SEM_SAP` e `SAP_SEM_PREFEITURA`.
 Os contadores de cada lado e a soma de ausências aparecem no resumo.
 Diferença entre as quantidades das fontes não representa quantidade de ausências.
 
@@ -89,7 +89,7 @@ O Report acrescenta:
 
 - `Divergencias_Valor`: NFs comuns com diferença arredondada a centavos, superior
   em valor absoluto a R$ 0,01. Erros opostos não desaparecem em um saldo líquido zero.
-- `Canceladas_Billing`: canceladas na Prefeitura ainda presentes no Billing.
+- `Canceladas_SAP`: canceladas na Prefeitura ainda presentes no SAP.
 - `Cadastro_Divergente`: NFs comuns com documentos do tomador distintos nas fontes,
   quando ambos estão disponíveis.
 - `Controle_Entradas`: cobertura de datas, empresa, duplicatas, avisos, fontes e hashes.
@@ -101,7 +101,7 @@ o indicador Saldo SAP continua restrito aos RV de notas ativas correspondentes.
 O valor Prefeitura por NF na linha RV é informativo e pode se repetir entre
 lançamentos da mesma nota: essa coluna não deve ser somada.
 Diagnósticos podem se sobrepor: não some seus contadores como se fossem NFs
-exclusivas. `Setup` e `Contratos Cielo` continuam sendo segmentos do Billing,
+exclusivas. `Setup` e `Contratos Cielo` continuam sendo segmentos do SAP,
 não classificações automáticas de exceção.
 
 ## Competência e emissão
@@ -140,7 +140,7 @@ Retire `--analisar` para gerar os relatórios. Acrescente os dois parâmetros de
 período para validar o recorte. Para escolher a pasta de execuções, use
 `--output-dir <pasta>`.
 
-Na amostra de setembro atual, emissão encontra NFs de outubro no Billing;
+Na amostra de setembro atual, emissão encontra NFs de outubro no SAP;
 competência encontra notas com data-base em agosto na Prefeitura. Há também uma
 linha FS10N sem identificação documental, mantida para revisão fora dos movimentos.
 Corrija/confirme os extratos antes de solicitar um
@@ -173,16 +173,16 @@ Somente `Controle_Entradas`/`Controle das fontes` ficam ocultas; os diagnóstico
 
 | Report: aba | Conteúdo e critério |
 | --- | --- |
-| Insights / SAP x Prefeitura | Controles e resumo da Prefeitura completa × Billing |
+| Insights / SAP x Prefeitura | Controles e resumo da Prefeitura completa × SAP |
 | Análise | Quantidades e valores por conta, descrição de produto e situação do mapeamento |
-| Notas Emitidas | Billing inteiro, incluindo colunas adicionais presentes no arquivo |
+| Notas Emitidas | SAP inteiro, incluindo colunas adicionais presentes no arquivo |
 | Setup / Contratos Cielo | Descrição contém SETUP / razão social contém CIELO |
 | BALANCETE | Mesmo movimento documental FS10N do Check |
 | Receita por Mês | Valor e quantidades por mês da Data RPS e descrição, somente períodos recebidos |
-| AntiFraude | Linhas do Billing cuja descrição contém ANTIFRAUDE |
+| AntiFraude | Linhas do SAP cuja descrição contém ANTIFRAUDE |
 | Resumo por Cliente | Quantidade de linhas/NFs e valor por razão social |
 | Produtos sem Mapeamento | Registros mantidos na receita total que exigem cadastro contábil |
-| Nao_Conciliadas / Divergencias_Valor / Canceladas_Billing / Cadastro_Divergente | Diagnósticos completos |
+| Nao_Conciliadas / Divergencias_Valor / Canceladas_SAP / Cadastro_Divergente | Diagnósticos completos |
 
 As agregações são tabelas de valores calculadas em Python, sem exigir atualização
 de tabela dinâmica no Excel. Identificadores permanecem texto, datas válidas viram
@@ -198,6 +198,11 @@ Ele deve ser revisado quando o plano de contas/produtos mudar; não contém valo
 ou períodos históricos. Correspondência ignora acentos, caixa e espaços duplicados,
 mas exige a descrição completa. Produtos desconhecidos permanecem na Análise e no
 detalhe, como `SEM MAPEAMENTO`. O hash desse cadastro é registrado no manifesto.
+Exceção de classificação confirmada: descrições iniciadas por `STELO - Split`
+pertencem ao produto `Split`, com a conta já cadastrada `4101012535` (RECEITA MDR -
+SPLIT). A descrição de origem permanece no detalhe e a coluna Produto explicita
+a classificação. As saídas usam SAP; cabeçalhos antigos dos extratos são aceitos
+e normalizados na leitura para manter compatibilidade com a extração existente.
 
 Cancelamentos usam tokens numéricos **completos** de NF/RPS na referência, sem
 associação por cliente ou semelhança de valor. Zeros à esquerda são preservados
@@ -260,16 +265,17 @@ Valores e ordem das linhas originais continuam verificados por hash. Novas abas 
 mudanças de comportamento são cobertas por testes próprios e por exportação/releitura.
 
 Os testes de setembro verificam independentemente: 2.239 NFs da Prefeitura, 2.209
-do Billing, 2.097 comuns, 142 só na Prefeitura e 112 só no Billing; total de 254
+do SAP, 2.097 comuns, 142 só na Prefeitura e 112 só no SAP; total de 254
 ausências e R$ 812.818,54 de diferença. O Check tem 113 exceções, somando
 R$ 4.472.099,73. A entrega operacional também verifica esses mesmos controles.
 
 Na amostra de outubro recebida, os controles operacionais são: 2.222 linhas de
-Prefeitura ativa, 21 canceladas, 2.627 RV, 26 EF, 20 DG e 2.601 linhas de Billing.
+Prefeitura ativa, 21 canceladas, 2.627 RV, 26 EF, 20 DG e 2.601 linhas de SAP.
 Análise, receita por mês e resumo por cliente somam os mesmos R$ 28.416.657,10.
 O movimento documental FS10N é -R$ 28.075.536,17; uma linha sem identificação
 repete esse total e fica fora do movimento, em revisão. Há 32 ausências no Report,
-uma exceção no Check e uma linha de produto sem mapeamento. Dos 21 cancelamentos,
+uma exceção no Check. A linha Split antes sem mapeamento agora utiliza a conta
+de Split confirmada acima. Dos 21 cancelamentos,
 17 têm referência/valor candidatos compatíveis e quatro não têm candidato; nenhum
 é aprovado automaticamente. Esses números são controles destas amostras, nunca
 constantes usadas no processamento ou aceite fiscal dos extratos.

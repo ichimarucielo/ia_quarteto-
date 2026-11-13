@@ -11,6 +11,7 @@ from typing import Mapping
 from uuid import uuid4
 
 import pandas as pd
+from src.normalization import sap_label
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -55,6 +56,9 @@ def export_workbook(sheets: Mapping[str, pd.DataFrame], output_path: Path) -> Pa
             for row in worksheet.iter_rows():
                 for cell in row:
                     if cell.data_type == "f":
+                        cell.data_type = "s"
+                    if isinstance(cell.value, str):
+                        cell.value = sap_label(cell.value)
                         cell.data_type = "s"
     return output_path
 

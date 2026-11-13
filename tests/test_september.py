@@ -30,10 +30,10 @@ class SeptemberTests(unittest.TestCase):
         report = self.workbooks["Report_Faturamento.xlsx"]
         summary = report["SAP x Prefeitura"].set_index("Indicador")["Valor"]
         self.assertEqual(summary["Qtd NFs Prefeitura"], 2239)
-        self.assertEqual(summary["Qtd NFs Billing"], 2209)
+        self.assertEqual(summary["Qtd NFs SAP"], 2209)
         self.assertEqual(summary["Qtd NFs Comuns"], 2097)
         self.assertEqual(summary["Qtd Somente Prefeitura"], 142)
-        self.assertEqual(summary["Qtd Somente Billing"], 112)
+        self.assertEqual(summary["Qtd Somente SAP"], 112)
         self.assertEqual(summary["Qtd Não Conciliadas"], 254)
         self.assertEqual(len(report["Nao_Conciliadas"]), 254)
         self.assertAlmostEqual(summary["Diferença"], 812818.54, places=6)
@@ -64,7 +64,7 @@ class SeptemberTests(unittest.TestCase):
         for sheets in self.workbooks.values():
             self.assertTrue(sheets["Divergencias_Valor"].empty)
             self.assertTrue(sheets["Controle_Entradas"]["Resultado"].eq("AVISO").any())
-        self.assertTrue(self.workbooks["Report_Faturamento.xlsx"]["Canceladas_Billing"].empty)
+        self.assertTrue(self.workbooks["Report_Faturamento.xlsx"]["Canceladas_SAP"].empty)
 
     def test_emission_cutoff_rejects_mixed_month_inputs(self):
         with self.assertRaisesRegex(ValueError, "ZSD008/Data Emi NF"):

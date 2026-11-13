@@ -5,19 +5,19 @@ import pandas as pd
 from src.check import build_check
 from src.normalization import normalize_fs10n, normalize_prefeitura, normalize_nf
 from src.reconciliation import find_unmatched
-from src.report import BILLING_COLUMNS, build_report
+from src.report import SAP_COLUMNS, build_report
 
 
 def prefeitura(rows):
     return pd.DataFrame(rows, columns=["Numero NF", "Tomador", "Valor Serviço", "Nf Ativa"])
 
 
-def billing(rows):
+def zsd008(rows):
     dataframe = pd.DataFrame(rows, columns=["Nº Nota Fiscal", "Razão Social", "Valor Bruto"])
-    for column in BILLING_COLUMNS:
+    for column in SAP_COLUMNS:
         if column not in dataframe:
             dataframe[column] = ""
-    return dataframe[BILLING_COLUMNS]
+    return dataframe[SAP_COLUMNS]
 
 
 class ReconciliationTests(unittest.TestCase):
@@ -26,13 +26,13 @@ class ReconciliationTests(unittest.TestCase):
             ["10", "A", 30, "SIM"], ["10", "A", 20, "SIM"],
             ["20", "B", 7, "SIM"], ["20", "B", 8, "SIM"],
         ])
-        right = billing([
+        right = zsd008([
             ["10.0", "A", 15], ["10.0", "A", 35],
             ["30", "C", 4], ["30", "C", 6],
         ])
         actual = find_unmatched(left, right)
         self.assertEqual(actual["Tipo Exceção"].tolist(), [
-            "PREFEITURA_SEM_BILLING", "BILLING_SEM_PREFEITURA",
+            "PREFEITURA_SEM_SAP", "SAP_SEM_PREFEITURA",
         ])
         self.assertEqual(actual["Diferença"].tolist(), [15, -10])
         self.assertEqual(actual["Diferença"].sum(), 5)
@@ -41,7 +41,7 @@ class ReconciliationTests(unittest.TestCase):
 
     def test_common_nf_with_different_value_or_cancelled_status_is_not_unmatched(self):
         left = prefeitura([["001", "A", 100, "CANCELADA"]])
-        right = billing([["001.0", "A", 90]])
+        right = zsd008([["001.0", "A", 90]])
         report = build_report(left, right)
         self.assertTrue(report["Nao_Conciliadas"].empty)
         self.assertEqual(report["SAP x Prefeitura"].iloc[2]["Valor"], 10)
@@ -49,14 +49,14 @@ class ReconciliationTests(unittest.TestCase):
 
     def test_invalid_keys_do_not_become_exceptions(self):
         left = prefeitura([[key, "A", 10, "SIM"] for key in (None, "", "nan", "none", "0")])
-        right = billing([[key, "B", 20] for key in (None, "", "nan", "none", "0")])
+        right = zsd008([[key, "B", 20] for key in (None, "", "nan", "none", "0")])
         with self.assertRaisesRegex(ValueError, "NFs inválidas"):
             find_unmatched(left, right)
 
     def test_one_sided_and_empty_sources_have_stable_columns(self):
-        empty_left, empty_right = prefeitura([]), billing([])
+        empty_left, empty_right = prefeitura([]), zsd008([])
         self.assertEqual(len(find_unmatched(empty_left, empty_right).columns), 11)
-        actual = find_unmatched(empty_left, billing([["9", "A", 20]]))
+        actual = find_unmatched(empty_left, zsd008([["9", "A", 20]]))
         self.assertEqual(actual["Diferença"].tolist(), [-20])
 
 

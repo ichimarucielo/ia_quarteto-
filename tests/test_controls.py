@@ -12,7 +12,7 @@ from src.ingestion import read_fs10n, read_prefeitura, read_zsd008
 from src.reconciliation import compare_values
 from src.report import build_report
 from src.validation import control_inputs, validate_companies
-from test_rules import billing, prefeitura
+from test_rules import zsd008, prefeitura
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,7 +36,7 @@ class BusinessControlsTests(unittest.TestCase):
 
     def test_opposite_value_errors_do_not_disappear_in_zero_total(self):
         left = prefeitura([["10", "A", 100, "SIM"], ["20", "B", 100, "SIM"]])
-        right = billing([["10", "A", 90], ["20", "B", 110]])
+        right = zsd008([["10", "A", 90], ["20", "B", 110]])
         result = build_report(left, right)
         self.assertEqual(result["SAP x Prefeitura"].iloc[2]["Valor"], 0)
         self.assertEqual(result["Divergencias_Valor"]["Diferença"].tolist(), [10, -10])
@@ -44,53 +44,53 @@ class BusinessControlsTests(unittest.TestCase):
 
     def test_value_comparison_aggregates_and_uses_cent_tolerance(self):
         left = prefeitura([["10", "A", 100, "SIM"], ["20", "B", 100, "SIM"]])
-        right = billing([["10", "A", 40], ["10", "A", 59.99], ["20", "B", 99.98]])
+        right = zsd008([["10", "A", 40], ["10", "A", 59.99], ["20", "B", 99.98]])
         actual = compare_values(left, right, other_key="Nº Nota Fiscal", other_value="Valor Bruto")
         self.assertEqual(actual["NF"].tolist(), ["20"])
         self.assertEqual(actual["Diferença"].tolist(), [0.02])
 
     def test_cancellation_is_visible_without_creating_fake_absence(self):
-        result = build_report(prefeitura([["10", "A", 10, "Cancelada"]]), billing([["10", "A", 10]]))
+        result = build_report(prefeitura([["10", "A", 10, "Cancelada"]]), zsd008([["10", "A", 10]]))
         self.assertTrue(result["Nao_Conciliadas"].empty)
-        self.assertEqual(len(result["Canceladas_Billing"]), 1)
+        self.assertEqual(len(result["Canceladas_SAP"]), 1)
 
     def test_same_nf_different_customer_is_visible(self):
-        left, right = prefeitura([["10", "A", 10, "SIM"]]), billing([["10", "B", 10]])
+        left, right = prefeitura([["10", "A", 10, "SIM"]]), zsd008([["10", "B", 10]])
         left["CNPJ"], right["CNPJ"] = "123", "456"
         self.assertEqual(len(build_report(left, right)["Cadastro_Divergente"]), 1)
 
     def test_duplicate_nf_with_conflicting_customer_or_status_is_blocked(self):
         left = prefeitura([["10", "A", 5, "SIM"], ["10", "A", 5, "CANCELADA"]])
         with self.assertRaisesRegex(ValueError, "conflitante"):
-            build_report(left, billing([["10", "A", 10]]))
+            build_report(left, zsd008([["10", "A", 10]]))
         left["Nf Ativa"] = "SIM"
         left["CNPJ"] = ["123", "456"]
         with self.assertRaisesRegex(ValueError, "conflitante"):
-            build_report(left, billing([["10", "A", 10]]))
+            build_report(left, zsd008([["10", "A", 10]]))
 
     def test_unknown_status_is_not_silently_dropped(self):
         left = prefeitura([["10", "A", 10, "DESCONHECIDA"]])
         with self.assertRaisesRegex(ValueError, "situação"):
-            build_report(left, billing([["10", "A", 10]]))
+            build_report(left, zsd008([["10", "A", 10]]))
 
     def test_negative_cancellation_description_is_not_interpreted_as_cancelled(self):
         left = prefeitura([["10", "A", 10, "NÃO CANCELADA"]])
         with self.assertRaisesRegex(ValueError, "situação"):
-            build_report(left, billing([["10", "A", 10]]))
+            build_report(left, zsd008([["10", "A", 10]]))
 
     def test_invalid_key_blocks_summary_detail_mismatch(self):
         left = prefeitura([["", "A", 100, "SIM"]])
         with self.assertRaisesRegex(ValueError, "NFs inválidas"):
-            build_report(left, billing([]))
+            build_report(left, zsd008([]))
 
     def test_summary_counts_both_sides_not_net_difference(self):
         left = prefeitura([["10", "A", 10, "SIM"], ["20", "B", 10, "SIM"]])
-        result = build_report(left, billing([["10", "A", 10], ["30", "C", 10]]))
+        result = build_report(left, zsd008([["10", "A", 10], ["30", "C", 10]]))
         summary = result["SAP x Prefeitura"].set_index("Indicador")["Valor"]
-        self.assertEqual(summary["Qtd NFs Prefeitura"] - summary["Qtd NFs Billing"], 0)
+        self.assertEqual(summary["Qtd NFs Prefeitura"] - summary["Qtd NFs SAP"], 0)
         self.assertEqual(summary["Qtd Não Conciliadas"], 2)
         self.assertEqual(summary["Qtd Somente Prefeitura"], 1)
-        self.assertEqual(summary["Qtd Somente Billing"], 1)
+        self.assertEqual(summary["Qtd Somente SAP"], 1)
 
 
 class ScopeTests(unittest.TestCase):

@@ -13,7 +13,7 @@ from src.validation import parse_dates, sap_document_mask
 ROOT = Path(__file__).resolve().parents[1]
 MAPPING = ROOT / "config/platform_accounts.csv"
 IDENTIFIERS = {"Numero NF", "Numero RPS", "Numerp RPS", "NF Substituida por", "Nº Nota Fiscal",
-               "N° RPS", "Referência", "Nº documento", "Conta", "Fatura Billing", "Substituição",
+               "N° RPS", "Referência", "Nº documento", "Conta", "Fatura SAP", "Substituição",
                "Cliente", "Documento SD", "Ordem Venda", "Código de Autenticidade", "Chave de acesso da NFS-e"}
 
 
@@ -79,7 +79,7 @@ def _monthly(frame, amount, nf, *, alternatives):
     return _summary(prepared, ["Mês", "Critério", "Descrição"], amount, nf)
 
 
-def _accounts(billing):
+def _accounts(zsd008):
     mapping = pd.read_csv(MAPPING, sep=";", dtype=str, encoding="utf-8-sig")
     if set(mapping) != {"Conta", "Descrição Conta", "Plataforma"}:
         raise ValueError("Mapeamento de contas/plataformas com colunas inválidas")
@@ -87,11 +87,15 @@ def _accounts(billing):
     if mapping["_platform"].duplicated().any():
         raise ValueError("Plataforma duplicada no mapeamento contábil")
     mapping = mapping.rename(columns={"Conta": "_conta_map", "Descrição Conta": "_descricao_map", "Plataforma": "_plataforma_map"})
-    result = billing.assign(_platform=billing["Descrição"].fillna("").map(_text)).merge(
+    platforms = zsd008["Descrição"].fillna("").map(_text)
+    split = platforms.str.match(r"^stelo\s*-\s*split\b")
+    products = zsd008["Descrição"].where(~split, "Split")
+    platforms = platforms.where(~split, _text("STELO - Split de Pagamento"))
+    result = zsd008.assign(Produto=products, _platform=platforms).merge(
         mapping, how="left", on="_platform", validate="many_to_one", sort=False,
     ).drop(columns="_platform")
     result["Conta Contábil"] = result["_conta_map"]
-    if "Conta" in billing:
+    if "Conta" in zsd008:
         observed = normalize_nf(result["Conta"])
         result["Conta Contábil"] = observed.where(observed.ne(""), result["Conta Contábil"])
     result["Descrição Conta"] = result["_descricao_map"]
@@ -184,11 +188,10 @@ def _named_summary(summary, source):
     result = summary.copy()
     names = {
         "Saldo Prefeitura": "Prefeitura valor total — NFs ativas" if source == "FS10N" else "Prefeitura valor total",
-        "Saldo SAP": "FS10N valor total — RV conciliados (absoluto)",
-        "Saldo Billing": "ZSD008 valor total",
+        "Saldo SAP": "FS10N valor total — RV conciliados (absoluto)" if source == "FS10N" else "ZSD008 valor total",
         "Diferença": "Diferença Prefeitura ativa - FS10N RV conciliados" if source == "FS10N" else "Diferença Prefeitura total - ZSD008",
     }
-    result["Indicador"] = result["Indicador"].map(lambda label: names.get(label, label.replace("Billing", "ZSD008").replace("SAP", "FS10N")))
+    result["Indicador"] = result["Indicador"].map(lambda label: names.get(label, label))
     result["Unidade"] = result["Indicador"].map(lambda label: "Quantidade" if label.startswith("Qtd") else "R$")
     return result
 
@@ -196,7 +199,7 @@ def _named_summary(summary, source):
 def prepare_operational(workbooks, sources):
     pref = clean_rows(sources["Prefeitura"], "Prefeitura")
     sap = clean_rows(sources["FS10N"], "FS10N")
-    billing = clean_rows(sources["ZSD008"], "ZSD008")
+    zsd008 = clean_rows(sources["ZSD008"], "ZSD008")
     active = pref[normalize_status(pref["Nf Ativa"]).eq("SIM")].copy()
     cancelled = pref[cancelled_status(pref["Nf Ativa"])].copy()
     documented = sap_document_mask(sap)
@@ -210,12 +213,13 @@ def prepare_operational(workbooks, sources):
     cancellation, cancellation_rows = cancellation_review(cancelled, candidates)
     movements = _summary(documents, ["Conta", "Tipo de documento"], "Montante em moeda interna", "Referência")
     movements["Natureza"] = "MOVIMENTO DO EXTRATO: NÃO CONTÉM SALDOS INICIAL/FINAL"
-    mapped, mapping_record = _accounts(billing)
-    analysis = _summary(mapped, ["Conta Contábil", "Descrição Conta", "Descrição", "Mapeamento"], "Valor Bruto", "Nº Nota Fiscal")
+    mapped, mapping_record = _accounts(zsd008)
+    zsd008["Produto"] = mapped["Produto"].to_numpy()
+    analysis = _summary(mapped, ["Conta Contábil", "Descrição Conta", "Produto", "Descrição", "Mapeamento"], "Valor Bruto", "Nº Nota Fiscal")
     unknown = mapped[mapped["Mapeamento"].eq("SEM MAPEAMENTO")].copy()
-    setup = billing[billing["Descrição"].fillna("").map(_text).str.contains("setup", regex=False)].copy()
-    cielo = billing[billing["Razão Social"].fillna("").map(_text).str.contains("cielo", regex=False)].copy()
-    antifraud = billing[billing["Descrição"].fillna("").map(_text).str.contains("antifraude", regex=False)].copy()
+    setup = zsd008[zsd008["Descrição"].fillna("").map(_text).str.contains("setup", regex=False)].copy()
+    cielo = zsd008[zsd008["Razão Social"].fillna("").map(_text).str.contains("cielo", regex=False)].copy()
+    antifraud = zsd008[zsd008["Descrição"].fillna("").map(_text).str.contains("antifraude", regex=False)].copy()
     compact_columns = [column for column in ("Numero NF", "Numero RPS", "Numerp RPS", "Data NF", "Data Base NF", "Tomador", "CNPJ", "Valor Serviço", "Nf Ativa", "NF Substituida por", "Fonte", "Linha Origem") if column in cancelled]
     observations = [("Histórico", "Somente dados dos arquivos recebidos; meses não fornecidos não são inventados."),
                     ("Cancelamentos", "NF/RPS e valor geram candidatos para revisão; não comprovam aprovação fiscal."),
@@ -235,7 +239,7 @@ def prepare_operational(workbooks, sources):
     coverage = []
     for name, frame, column in (("Prefeitura", pref, "Data NF"),
                                 ("FS10N documental", documents, "Data de lançamento"),
-                                ("ZSD008", billing, "Data RPS")):
+                                ("ZSD008", zsd008, "Data RPS")):
         if column in frame:
             dates = parse_dates(frame[column])
             valid = dates.dropna()
@@ -266,7 +270,7 @@ def prepare_operational(workbooks, sources):
         "Controle_Entradas": check["Controle_Entradas"].copy(),
     }
     report_sections = [
-        ("Notas Emitidas", billing, "Valor Bruto", "ZSD008 completo, com todas as colunas recebidas."),
+        ("Notas Emitidas", zsd008, "Valor Bruto", "ZSD008 completo, com todas as colunas recebidas."),
         ("Setup", setup, "Valor Bruto", "Descrição contém SETUP."),
         ("Contratos Cielo", cielo, "Valor Bruto", "Razão social contém CIELO; não é exceção automática."),
         ("Produtos sem Mapeamento", unknown, "Valor Bruto", "Mantidos no ZSD008 e na Análise; exigir revisão do cadastro contábil."),
@@ -275,27 +279,27 @@ def prepare_operational(workbooks, sources):
         "Insights": _insights(report_summary, report_sections, observations[:3] + observations[-1:] + coverage),
         "Análise": analysis,
         "SAP x Prefeitura": report_summary,
-        "Notas Emitidas": billing,
+        "Notas Emitidas": zsd008,
         "Setup": setup,
         "Contratos Cielo": cielo,
         "BALANCETE": movements.copy(),
-        "Receita por Mês": _monthly(billing, "Valor Bruto", "Nº Nota Fiscal", alternatives=("Data RPS", "Data Emi NF", "Data Emissão")),
+        "Receita por Mês": _monthly(zsd008, "Valor Bruto", "Nº Nota Fiscal", alternatives=("Data RPS", "Data Emi NF", "Data Emissão")),
         "AntiFraude": antifraud,
-        "Resumo por Cliente": _summary(billing, ["Razão Social"], "Valor Bruto", "Nº Nota Fiscal"),
+        "Resumo por Cliente": _summary(zsd008, ["Razão Social"], "Valor Bruto", "Nº Nota Fiscal"),
         "Produtos sem Mapeamento": unknown,
-        **{name: report[name].copy() for name in ("Nao_Conciliadas", "Divergencias_Valor", "Canceladas_Billing", "Cadastro_Divergente", "Controle_Entradas")},
+        **{name: report[name].copy() for name in ("Nao_Conciliadas", "Divergencias_Valor", "Canceladas_SAP", "Cadastro_Divergente", "Controle_Entradas")},
     }
     result = {"Check_Faturamento.xlsx": check_book, "Report_Faturamento.xlsx": report_book}
     for name, book in workbooks.items():
         if name not in result:
             metrics = book["Métricas"].set_index("Indicador")["Valor"]
             general = pd.DataFrame([
-                ("ZSD008 valor total", billing["Valor Bruto"].sum()),
+                ("ZSD008 valor total", zsd008["Valor Bruto"].sum()),
                 ("Prefeitura valor total", pref["Valor Serviço"].sum()),
                 ("FS10N valor total", documents["Montante em moeda interna"].sum()),
                 ("Prefeitura valor total — NFs ativas", active["Valor Serviço"].sum()),
                 ("FS10N valor total — RV conciliados (absoluto)", metrics["SAP — RV do Check (absoluto da soma)"]),
-                ("Diferença Prefeitura total - ZSD008", metrics["Diferença Prefeitura total - Billing"]),
+                ("Diferença Prefeitura total - ZSD008", metrics["Diferença Prefeitura total - SAP"]),
                 ("Diferença Prefeitura ativa - FS10N RV conciliados", metrics["Diferença Prefeitura ativa - SAP Check"]),
             ], columns=["Indicador", "Valor"])
             for label, old in (("Qtd NFs únicas com alerta", "NFs únicas com alerta"),

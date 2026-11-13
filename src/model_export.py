@@ -16,7 +16,7 @@ from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.properties import CalcProperties
 
-from src.normalization import normalize_nf, normalize_status, valid_nf
+from src.normalization import normalize_nf, normalize_status, valid_nf, sap_label
 
 ROOT = Path(__file__).resolve().parents[1]
 NA = "n.a."
@@ -29,6 +29,8 @@ PENDING = ["Comparativo anterior não recebido", "Balancete de saldos não receb
 
 def _key(value):
     text = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
+    if re.match(r"^stelo\s*-\s*split\b", text.strip()):
+        return "stelosplitdepagamento"
     return re.sub(r"[^a-z0-9]", "", text)
 
 
@@ -44,7 +46,7 @@ def _put(ws, row, column, value):
     cell = ws.cell(row, column)
     if isinstance(cell, MergedCell):
         return
-    cell.value = _value(value)
+    cell.value = sap_label(_value(value))
     if isinstance(cell.value, str):
         cell.data_type = "s"
 
@@ -224,8 +226,8 @@ def _control(wb, sources, metadata, label):
     frame = pd.DataFrame([
         ["Indicador", "Valor", "Origem"],
         ["Prefeitura ativa — Valor Serviço", float(active["Valor Serviço"].sum()), "Prefeitura desta execução"],
-        ["Faturamento Billing recebido", float(sources["ZSD008"]["Valor Bruto"].sum()), "ZSD008 desta execução"],
-        ["Período", label, "Parâmetro explícito ou observado no Billing"],
+        ["Faturamento SAP recebido", float(sources["ZSD008"]["Valor Bruto"].sum()), "ZSD008 desta execução"],
+        ["Período", label, "Parâmetro explícito ou observado no SAP"],
         ["Período validado", "Sim" if metadata.get("period_validated") else "Não", "Validação do CLI"],
         ["Aceite de negócio", "Pendente", "Requer responsável pelo fechamento"],
     ])
@@ -336,16 +338,16 @@ def _report(wb, sheets, sources, metadata, month, label, cache):
             prefix = "Notas Emitidas" if name.startswith("Notas Emitidas ") else "Setup" if name.startswith("Setup ") else "Contratos Cielo"
             old.title = f"{prefix} {month}"[:31]
             headers = _headers(old, 2, end=17)
-            billing = sources["ZSD008"].sort_values(["Nº Nota Fiscal", "Descrição"]).copy()
+            zsd008 = sources["ZSD008"].sort_values(["Nº Nota Fiscal", "Descrição"]).copy()
             if prefix == "Setup":
-                billing = billing[billing["Descrição"].astype(str).str.contains("SETUP", case=False, na=False)]
+                zsd008 = zsd008[zsd008["Descrição"].astype(str).str.contains("SETUP", case=False, na=False)]
             elif prefix == "Contratos Cielo":
-                billing = billing[billing["Razão Social"].astype(str).str.contains("CIELO", case=False, na=False)]
-            last = _data(old, billing, headers)
+                zsd008 = zsd008[zsd008["Razão Social"].astype(str).str.contains("CIELO", case=False, na=False)]
+            last = _data(old, zsd008, headers)
             _put(old, 1, 1, "Total faturado recebido")
-            _formula(old, "C1", f"=SUBTOTAL(9,H3:H{last})", float(billing["Valor Bruto"].sum()), cache)
+            _formula(old, "C1", f"=SUBTOTAL(9,H3:H{last})", float(zsd008["Valor Bruto"].sum()), cache)
     detail_name = next(name for name in wb.sheetnames if name.startswith("Notas Emitidas "))
-    last_billing = max(3, len(sources["ZSD008"]) + 2)
+    last_zsd008 = max(3, len(sources["ZSD008"]) + 2)
     _clear(ws)
     _put(ws, 1, 5, "Faturamento mapeado")
     for address, text in {"H1": "Anterior", "I1": "Variação MxM", "J1": "Variação MxM",
@@ -370,7 +372,7 @@ def _report(wb, sheets, sources, metadata, month, label, cache):
         _put(ws, row, 4, platform)
         value = float(amounts.get(str(platform).strip().casefold(), 0))
         values[row] = value
-        _formula(ws, f"E{row}", f"=SUMIFS('{detail_name}'!$H$3:$H${last_billing},'{detail_name}'!$C$3:$C${last_billing},D{row})", value, cache)
+        _formula(ws, f"E{row}", f"=SUMIFS('{detail_name}'!$H$3:$H${last_zsd008},'{detail_name}'!$C$3:$C${last_zsd008},D{row})", value, cache)
         _put(ws, row, 8, NA)
         _formula(ws, f"I{row}", f'=IF(COUNT(E{row},H{row})=2,E{row}-H{row},"n.a.")', NA, cache)
         _formula(ws, f"J{row}", f'=IF(COUNT(E{row},H{row})=2,IF(H{row}=0,"n.a.",E{row}/H{row}-1),"n.a.")', NA, cache)
@@ -392,7 +394,7 @@ def _report(wb, sheets, sources, metadata, month, label, cache):
     _formula(ws, "E2", "=SUM(" + ",".join(f"E{row}" for row in totals) + ")", mapped_total, cache)
     _put(ws, 3, 8, NA)
     _put(ws, 3, 10, NA)
-    _put(ws, 67, 4, "Billing recebido — todas as plataformas")
+    _put(ws, 67, 4, "SAP recebido — todas as plataformas")
     _formula(ws, "E67", "='Controle_Execucao'!B3", float(sources["ZSD008"]["Valor Bruto"].sum()), cache)
     _put(ws, 68, 4, "Valor sem mapeamento no modelo")
     _formula(ws, "E68", "=E67-E2", float(sources["ZSD008"]["Valor Bruto"].sum()) - mapped_total, cache)
@@ -469,6 +471,11 @@ def export_model(sheets, output_path, sources, metadata):
         raise ValueError(f"Defina exatamente um modelo {kind} em data/templates/referencia.")
     template = templates[0]
     workbook = load_workbook(template, keep_links=False, data_only=False)
+    for sheet in workbook:
+        for row in sheet:
+            for cell in row:
+                if isinstance(cell.value, str) and cell.data_type != "f":
+                    cell.value = sap_label(cell.value)
     template_states = {sheet: sheet.sheet_state for sheet in workbook}
     # Os modelos acumulavam milhares de nomes de arquivos externos. As fórmulas
     # geradas usam referências internas explícitas, sem depender desses nomes.

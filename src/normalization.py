@@ -11,6 +11,11 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
+def sap_label(value):
+    """Apresentação SAP; aceita a nomenclatura antiga nos extratos recebidos."""
+    return re.sub(r"billing", "SAP", value, flags=re.IGNORECASE) if isinstance(value, str) else value
+
+
 def normalize_nf(series: pd.Series) -> pd.Series:
     """Preserva zeros à esquerda; remove apenas decimais zero de números inteiros."""
     return (series.fillna("").astype(str).str.strip()
@@ -89,7 +94,7 @@ def normalize_money(
 
 def clean_columns(dataframe: pd.DataFrame) -> pd.DataFrame:
     dataframe = dataframe.copy()
-    dataframe.columns = [str(column).strip() for column in dataframe.columns]
+    dataframe.columns = [sap_label(str(column).strip()) for column in dataframe.columns]
     return dataframe
 
 
@@ -122,7 +127,7 @@ def normalize_prefeitura(dataframe: pd.DataFrame) -> pd.DataFrame:
     return dataframe
 
 
-def normalize_billing(dataframe: pd.DataFrame) -> pd.DataFrame:
+def normalize_zsd008(dataframe: pd.DataFrame) -> pd.DataFrame:
     dataframe = clean_columns(dataframe)
     dataframe["Valor Bruto"], _ = normalize_money(dataframe["Valor Bruto"], "ZSD008", "Valor Bruto")
     return dataframe

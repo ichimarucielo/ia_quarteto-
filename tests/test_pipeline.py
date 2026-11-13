@@ -20,11 +20,11 @@ from src.validation import parse_dates
 ROOT = Path(__file__).resolve().parents[1]
 IDENTIFIERS = {
     "Numero NF", "Nº Nota Fiscal", "Numero RPS", "Numerp RPS", "N° RPS", "CNPJ",
-    "NF Substituida por", "Substituição", "NF Prefeitura", "NF Billing",
+    "NF Substituida por", "Substituição", "NF Prefeitura", "NF SAP",
 }
 
 
-def fingerprint(frame):
+def fingerprint(frame, historical_names=False):
     frame = frame.reset_index(drop=True).copy()
     for column in IDENTIFIERS.intersection(frame.columns):
         def identifier(value):
@@ -37,6 +37,15 @@ def fingerprint(frame):
     # A diferença é coberta separadamente nos testes de normalização.
     if "Valor Fatura" in frame:
         frame["Valor Fatura"] = frame["Valor Fatura"].fillna(0)
+    # O manifesto congelado conserva os rótulos originais; só a nomenclatura mudou.
+    # A comparação continua verificando os mesmos valores e a mesma ordem de linhas.
+    if historical_names:
+        for column in ("Indicador", "Motivo"):
+            if column in frame:
+                frame[column] = frame[column].map(lambda value: value.replace("SAP", "Billing") if isinstance(value, str) else value)
+        if "Tipo Exceção" in frame:
+            frame["Tipo Exceção"] = frame["Tipo Exceção"].str.replace("SAP", "BILLING", regex=False)
+        frame.columns = [column.replace("SAP", "Billing") for column in frame.columns]
     values = frame.to_json(orient="split", date_format="iso", double_precision=12, force_ascii=False)
     return {"rows": len(frame), "columns": list(frame.columns),
             "sha256": hashlib.sha256(values.encode("utf-8")).hexdigest()}
@@ -62,7 +71,7 @@ def roundtrip_frame(frame, reference=None):
     frame = frame.reset_index(drop=True).copy()
     frame.attrs = {}
     for column in frame:
-        if column in IDENTIFIERS | {"NF", "Referência", "CNPJ Prefeitura", "CNPJ Billing"}:
+        if column in IDENTIFIERS | {"NF", "Referência", "CNPJ Prefeitura", "CNPJ SAP"}:
             def identifier(value):
                 if pd.isna(value) or value == "":
                     return ""
@@ -119,7 +128,7 @@ class PipelineTests(unittest.TestCase):
                     frame = sheets[name]
                     if name == "SAP x Prefeitura":
                         frame = frame.iloc[:control["rows"]]
-                    self.assertEqual(fingerprint(frame), control)
+                    self.assertEqual(fingerprint(frame, historical_names=filename.startswith("Report")), control)
 
     def test_cli_publishes_complete_run_with_manifest(self):
         with tempfile.TemporaryDirectory(prefix="test-quarteto-", dir=ROOT) as directory:
@@ -153,7 +162,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(result, [])
             publish.assert_not_called()
             self.assertFalse(destination.exists())
-            self.assertIn("PREFEITURA_SEM_BILLING", output.getvalue())
+            self.assertIn("PREFEITURA_SEM_SAP", output.getvalue())
 
     def test_missing_input_is_rejected_before_processing(self):
         arguments = self.arguments()

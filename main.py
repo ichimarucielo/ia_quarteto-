@@ -10,7 +10,7 @@ import pandas as pd
 from src.check import build_check
 from src.export import publish_run
 from src.ingestion import read_fs10n, read_prefeitura, read_zsd008
-from src.normalization import normalize_billing, normalize_fs10n, normalize_prefeitura
+from src.normalization import normalize_zsd008, normalize_fs10n, normalize_prefeitura
 from src.report import build_report
 from src.validation import control_inputs
 
@@ -30,7 +30,7 @@ def build_workbooks(
     sources = {
         "Prefeitura": normalize_prefeitura(read_prefeitura(files["Prefeitura"])),
         "FS10N": normalize_fs10n(read_fs10n(files["FS10N"])),
-        "ZSD008": normalize_billing(read_zsd008(files["ZSD008"])),
+        "ZSD008": normalize_zsd008(read_zsd008(files["ZSD008"])),
     }
     control = control_inputs(sources, competence=competence, date_basis=date_basis)
     workbooks = {
@@ -73,10 +73,10 @@ def print_analysis(workbooks: dict[str, dict[str, pd.DataFrame]]) -> None:
         unmatched["Diferença"].abs().sort_values(ascending=False).head(20).index
     ]
     print(top.to_string(index=False))
-    billing = workbooks["Report_Faturamento.xlsx"]["Notas Emitidas"]
-    for column in ("Razão Social", "Descrição", "Período", "Fatura Billing"):
-        print(f"\nBilling por {column} (até 20 grupos):")
-        print(billing.groupby(column)["Valor Bruto"].sum()
+    zsd008 = workbooks["Report_Faturamento.xlsx"]["Notas Emitidas"]
+    for column in ("Razão Social", "Descrição", "Período", "Fatura SAP"):
+        print(f"\nSAP por {column} (até 20 grupos):")
+        print(zsd008.groupby(column)["Valor Bruto"].sum()
               .sort_values(ascending=False).head(20).to_string())
     control = next(iter(workbooks.values()))["Controle_Entradas"]
     print("\nControle das entradas:")
@@ -84,7 +84,7 @@ def print_analysis(workbooks: dict[str, dict[str, pd.DataFrame]]) -> None:
 
 
 def get_arguments(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Conciliação fiscal Prefeitura/SAP/Billing")
+    parser = argparse.ArgumentParser(description="Conciliação fiscal Prefeitura/SAP FS10N/SAP ZSD008")
     for source in ("prefeitura", "fs10n", "zsd008"):
         parser.add_argument(f"--{source}", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "data/output")
