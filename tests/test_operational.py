@@ -9,7 +9,7 @@ import pandas as pd
 from openpyxl import load_workbook
 
 from src.check import build_check
-from src.export import publish_run
+from src.export import MONEY_FORMAT, publish_run
 from src.ingestion import read_fs10n
 from src.operational import cancellation_review, clean_rows, prepare_operational
 from src.overview import OUTPUT, build_overview
@@ -86,6 +86,20 @@ class OperationalTests(unittest.TestCase):
         self.assertEqual(len(report['AntiFraude']), 1)
         self.assertEqual(len(report['Setup']), 1)
         self.assertEqual(len(report['Contratos Cielo']), 1)
+
+    def test_overview_totals_are_distinct_from_reconciliation_scope(self):
+        books, sources = sample()
+        result, _ = prepare_operational(books, sources)
+        insights = result[OUTPUT]['Insights'].set_index('Indicador')
+        self.assertTrue(insights.index.is_unique)
+        self.assertEqual(insights.loc['ZSD008 valor total', 'Valor'], 140.)
+        self.assertEqual(insights.loc['Prefeitura valor total', 'Valor'], 140.)
+        self.assertEqual(insights.loc['FS10N valor total', 'Valor'], -85.)
+        self.assertEqual(insights.loc['Prefeitura valor total — NFs ativas', 'Valor'], 100.)
+        self.assertEqual(insights.loc['FS10N valor total — RV conciliados (absoluto)', 'Valor'], 100.)
+        self.assertEqual(insights.loc['Qtd NFs únicas no conjunto das fontes', 'Quantidade'], 3)
+        self.assertEqual(str(insights['Quantidade'].dtype), 'Int64')
+        self.assertTrue(pd.isna(insights.loc['Qtd NFs únicas no conjunto das fontes', 'Valor']))
 
     def test_june_through_november_and_mixed_months_use_actual_dates(self):
         for month in range(6, 12):
@@ -164,6 +178,20 @@ class OperationalTests(unittest.TestCase):
                 workbook = load_workbook(path)
                 self.assertEqual(workbook.sheetnames[0], 'Insights')
                 self.assertEqual(manifest['outputs'][path.name]['layout'], 'dados')
+                insights = workbook['Insights']
+                header = {cell.value: cell.column for cell in insights[1]}
+                for row in insights.iter_rows(min_row=2):
+                    count, money = row[header['Quantidade']-1], row[header['Valor']-1]
+                    if count.value is not None:
+                        self.assertEqual(count.data_type, 'n')
+                        self.assertEqual(count.value, int(count.value))
+                        self.assertEqual(count.number_format, '#,##0')
+                    if money.value is not None:
+                        self.assertEqual(money.number_format, MONEY_FORMAT)
+                if 'SAP x Prefeitura' in workbook:
+                    summary = workbook['SAP x Prefeitura']
+                    for _, value, unit in summary.iter_rows(min_row=2):
+                        self.assertEqual(value.number_format, '#,##0' if unit.value == 'Quantidade' else MONEY_FORMAT)
                 for sheet in workbook:
                     self.assertFalse(sheet._images)
                     self.assertFalse(sheet._charts)

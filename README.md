@@ -281,6 +281,16 @@ dois relatórios. Exibe insights tabulares, categorias de alerta e a relação c
 de NFs com alerta ordenadas por valor nominal; os detalhes permanecem filtráveis.
 
 O total com alerta conta cada NF uma única vez, mesmo quando há vários motivos.
+Os três primeiros indicadores são `ZSD008 valor total` (Valor Bruto de todas as
+linhas), `Prefeitura valor total` (Valor Serviço de todas as situações) e
+`FS10N valor total` (soma com sinal de todos os movimentos documentais, sem a
+linha de total separada para revisão). Prefeitura ativa e FS10N RV conciliados
+aparecem como subtotais distintos; o último é o absoluto da soma dos RV encontrados
+na Prefeitura ativa. As diferenças mantêm seus recortes identificados no nome.
+`NFs únicas no conjunto das fontes` conta a união das fontes, não a interseção.
+Nos Insights dos três arquivos, contagens ficam na coluna Quantidade, como números
+inteiros com separador de milhar; dinheiro fica em Valor com moeda e duas casas.
+Os resumos SAP x Prefeitura também formatam cada linha conforme a unidade explícita.
 Diferenças só são calculadas quando as duas fontes estão presentes; ausência
 não vira zero. Referências SAP ausentes, zero ou compostas ficam separadas.
 Movimento por conta não representa balancete de saldos, e valor nominal não é

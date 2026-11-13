@@ -14,6 +14,8 @@ import pandas as pd
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+MONEY_FORMAT = '"R$" #,##0.00;[Red]-"R$" #,##0.00'
+
 
 def export_workbook(sheets: Mapping[str, pd.DataFrame], output_path: Path) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -36,11 +38,16 @@ def export_workbook(sheets: Mapping[str, pd.DataFrame], output_path: Path) -> Pa
                 elif pd.api.types.is_numeric_dtype(dataframe[column]):
                     text = str(column).casefold()
                     count = text.startswith(("qtd", "quantidade", "linhas", "nfs", "linha origem"))
-                    number_format = "#,##0" if count else "#,##0.00"
+                    number_format = "#,##0" if count else MONEY_FORMAT if str(column) == "Valor" else "#,##0.00"
                 else:
                     continue
                 for row in worksheet.iter_rows(min_row=2, min_col=index, max_col=index):
                     row[0].number_format = number_format
+            # Resumos de duas colunas misturam contagens e dinheiro: formato por linha.
+            if "Unidade" in dataframe and "Valor" in dataframe:
+                value_index = dataframe.columns.get_loc("Valor") + 1
+                for row_index, unit in enumerate(dataframe["Unidade"], 2):
+                    worksheet.cell(row_index, value_index).number_format = "#,##0" if unit == "Quantidade" else MONEY_FORMAT
             if name in {"Controle_Entradas", "Controle das fontes"} and len(sheets) > 1:
                 worksheet.sheet_state = "hidden"
         # As saídas são valores calculados em Python; texto de input não vira fórmula.

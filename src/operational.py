@@ -174,7 +174,23 @@ def _insights(summary, sections, observations):
                      "Observação": note})
     rows.extend({"Grupo": "Escopo", "Indicador": name, "Quantidade": None,
                  "Valor": None, "Observação": value} for name, value in observations)
-    return pd.DataFrame(rows, columns=["Grupo", "Indicador", "Quantidade", "Valor", "Observação"])
+    result = pd.DataFrame(rows, columns=["Grupo", "Indicador", "Quantidade", "Valor", "Observação"])
+    result["Quantidade"] = result["Quantidade"].astype("Int64")
+    return result
+
+
+def _named_summary(summary, source):
+    """Nomes de apresentação preservam o recorte e os valores da conciliação."""
+    result = summary.copy()
+    names = {
+        "Saldo Prefeitura": "Prefeitura valor total — NFs ativas" if source == "FS10N" else "Prefeitura valor total",
+        "Saldo SAP": "FS10N valor total — RV conciliados (absoluto)",
+        "Saldo Billing": "ZSD008 valor total",
+        "Diferença": "Diferença Prefeitura ativa - FS10N RV conciliados" if source == "FS10N" else "Diferença Prefeitura total - ZSD008",
+    }
+    result["Indicador"] = result["Indicador"].map(lambda label: names.get(label, label.replace("Billing", "ZSD008").replace("SAP", "FS10N")))
+    result["Unidade"] = result["Indicador"].map(lambda label: "Quantidade" if label.startswith("Qtd") else "R$")
+    return result
 
 
 def prepare_operational(workbooks, sources):
@@ -208,6 +224,8 @@ def prepare_operational(workbooks, sources):
                     ("Linhas SAP para revisão", f"{len(unidentified)} linhas sem identificação documental, mantidas em aba própria.")]
     check = workbooks["Check_Faturamento.xlsx"]
     report = workbooks["Report_Faturamento.xlsx"]
+    check_summary = _named_summary(check["SAP x Prefeitura"], "FS10N")
+    report_summary = _named_summary(report["SAP x Prefeitura"], "ZSD008")
     execution = check["Controle_Entradas"].attrs.get("execution", {})
     observations.append(("Recorte mensal", (
         f"Validado: {execution['competence']}; critério {execution.get('date_basis')}."
@@ -217,7 +235,7 @@ def prepare_operational(workbooks, sources):
     coverage = []
     for name, frame, column in (("Prefeitura", pref, "Data NF"),
                                 ("FS10N documental", documents, "Data de lançamento"),
-                                ("Billing", billing, "Data RPS")):
+                                ("ZSD008", billing, "Data RPS")):
         if column in frame:
             dates = parse_dates(frame[column])
             valid = dates.dropna()
@@ -232,8 +250,8 @@ def prepare_operational(workbooks, sources):
         ("Cancelamento NF", cancellation, "Valor Serviço", "Uma linha por nota cancelada recebida, com revisão de NF/RPS."),
     ]
     check_book = {
-        "Insights": _insights(check["SAP x Prefeitura"], check_sections, observations + coverage),
-        "SAP x Prefeitura": check["SAP x Prefeitura"].copy(),
+        "Insights": _insights(check_summary, check_sections, observations + coverage),
+        "SAP x Prefeitura": check_summary,
         **{name: frame for name, frame, _, _ in check_sections[:5]},
         "BALANCETE": movements.copy(),
         "Cancelamento NF": cancellation,
@@ -248,15 +266,15 @@ def prepare_operational(workbooks, sources):
         "Controle_Entradas": check["Controle_Entradas"].copy(),
     }
     report_sections = [
-        ("Notas Emitidas", billing, "Valor Bruto", "Billing completo, com todas as colunas recebidas."),
+        ("Notas Emitidas", billing, "Valor Bruto", "ZSD008 completo, com todas as colunas recebidas."),
         ("Setup", setup, "Valor Bruto", "Descrição contém SETUP."),
         ("Contratos Cielo", cielo, "Valor Bruto", "Razão social contém CIELO; não é exceção automática."),
-        ("Produtos sem Mapeamento", unknown, "Valor Bruto", "Mantidos no Billing e na Análise; exigir revisão do cadastro contábil."),
+        ("Produtos sem Mapeamento", unknown, "Valor Bruto", "Mantidos no ZSD008 e na Análise; exigir revisão do cadastro contábil."),
     ]
     report_book = {
-        "Insights": _insights(report["SAP x Prefeitura"], report_sections, observations[:3] + observations[-1:] + coverage),
+        "Insights": _insights(report_summary, report_sections, observations[:3] + observations[-1:] + coverage),
         "Análise": analysis,
-        "SAP x Prefeitura": report["SAP x Prefeitura"].copy(),
+        "SAP x Prefeitura": report_summary,
         "Notas Emitidas": billing,
         "Setup": setup,
         "Contratos Cielo": cielo,
@@ -270,7 +288,24 @@ def prepare_operational(workbooks, sources):
     result = {"Check_Faturamento.xlsx": check_book, "Report_Faturamento.xlsx": report_book}
     for name, book in workbooks.items():
         if name not in result:
-            result[name] = {"Insights": book["Métricas"].copy(), **{key: frame.copy() for key, frame in book.items() if key != "Métricas"}}
+            metrics = book["Métricas"].set_index("Indicador")["Valor"]
+            general = pd.DataFrame([
+                ("ZSD008 valor total", billing["Valor Bruto"].sum()),
+                ("Prefeitura valor total", pref["Valor Serviço"].sum()),
+                ("FS10N valor total", documents["Montante em moeda interna"].sum()),
+                ("Prefeitura valor total — NFs ativas", active["Valor Serviço"].sum()),
+                ("FS10N valor total — RV conciliados (absoluto)", metrics["SAP — RV do Check (absoluto da soma)"]),
+                ("Diferença Prefeitura total - ZSD008", metrics["Diferença Prefeitura total - Billing"]),
+                ("Diferença Prefeitura ativa - FS10N RV conciliados", metrics["Diferença Prefeitura ativa - SAP Check"]),
+            ], columns=["Indicador", "Valor"])
+            for label, old in (("Qtd NFs únicas com alerta", "NFs únicas com alerta"),
+                               ("Qtd NFs únicas no conjunto das fontes", "NFs únicas nas três fontes"),
+                               ("Qtd linhas RV FS10N sem referência válida", "RV sem referência válida (linhas)")):
+                general.loc[len(general)] = [label, metrics[old]]
+            notes = [("Critério do total FS10N", "Soma com sinal de todos os movimentos documentais (RV, EF, DG e demais tipos); exclui linhas sem identificação em revisão."),
+                     ("FS10N RV conciliados", "Absoluto da soma somente dos RV com NF exata na Prefeitura ativa. Não é o total da FS10N."),
+                     ("NFs no conjunto das fontes", "Contagem distinta da união das fontes; não exige presença simultânea nas três.")]
+            result[name] = {"Insights": _insights(general, [], notes + coverage), **{key: frame.copy() for key, frame in book.items() if key != "Métricas"}}
             if "Movimento por conta" in result[name]:
                 result[name]["Movimento por conta"] = movements.copy()
     for book in result.values():
