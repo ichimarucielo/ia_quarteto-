@@ -17,6 +17,7 @@ from openpyxl.utils import get_column_letter, range_boundaries
 from openpyxl.workbook.properties import CalcProperties
 
 from src.normalization import normalize_nf, normalize_status, valid_nf, sap_label
+from src.reconciliation import active_scope
 
 ROOT = Path(__file__).resolve().parents[1]
 NA = "n.a."
@@ -323,6 +324,8 @@ def _check(wb, sheets, sources, metadata, label, cache):
 
 
 def _report(wb, sheets, sources, metadata, month, label, cache):
+    sources = dict(sources)
+    _, sources["ZSD008"], _, _ = active_scope(sources["Prefeitura"], sources["ZSD008"], "Nº Nota Fiscal")
     active = _control(wb, sources, metadata, label)
     ws = wb["Análise"]
     leaves = [(row, str(ws.cell(row, 2).value), ws.cell(row, 3).value, ws.cell(row, 4).value)
@@ -489,6 +492,17 @@ def export_model(sheets, output_path, sources, metadata):
             _check(workbook, sheets, sources, metadata, label, cache)
         else:
             _report(workbook, sheets, sources, metadata, month, label, cache)
+        # O resumo visual usa o mesmo recorte fiscal e os mesmos valores dos builders.
+        canonical = sheets["SAP x Prefeitura"].set_index("Indicador")["Valor"]
+        summary = workbook["SAP x Prefeitura"]
+        _put(summary, 3, 3, "Saldo Prefeitura ativa")
+        _put(summary, 3, 4, float(canonical["Saldo Prefeitura"]))
+        _put(summary, 17, 3, "FS10N RV — NFs ativas" if kind == "Check" else "ZSD008 — NFs ativas")
+        _put(summary, 17, 4, -float(canonical["Saldo SAP"]))
+        cache.get(summary.title, {}).pop("D3", None)
+        cache.get(summary.title, {}).pop("D17", None)
+        _put(summary, 19, 3, "Diferença (Prefeitura ativa x SAP)")
+        _formula(summary, "D19", "=D3+D17", float(canonical["Diferença"]), cache)
         for sheet in workbook:
             for row in sheet:
                 for cell in row:

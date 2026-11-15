@@ -8,8 +8,20 @@ import pandas as pd
 
 from decimal import Decimal, ROUND_HALF_UP
 
-from src.normalization import cancelled_status, normalize_nf, normalize_tax_id
+from src.normalization import cancelled_status, normalize_nf, normalize_tax_id, normalize_status
 from src.validation import validate_keys
+
+
+def active_scope(prefeitura, other, key):
+    """Recorte fiscal explícito: ativas, canceladas e sem situação confirmada."""
+    validate_keys(prefeitura, "Numero NF", "Prefeitura")
+    active = prefeitura[normalize_status(prefeitura["Nf Ativa"]).eq("SIM")].copy()
+    cancelled = prefeitura[cancelled_status(prefeitura["Nf Ativa"])].copy()
+    keys = normalize_nf(other[key])
+    active_mask = keys.isin(normalize_nf(active["Numero NF"]))
+    cancelled_mask = keys.isin(normalize_nf(cancelled["Numero NF"]))
+    return (active, other[active_mask].copy(), other[cancelled_mask].copy(),
+            other[~active_mask & ~cancelled_mask].copy())
 
 
 def find_unmatched(

@@ -26,18 +26,19 @@ class SeptemberTests(unittest.TestCase):
         cls.inputs = restore_inputs(REFERENCE, cls.directory.name)
         cls.workbooks = main.build_workbooks(*cls.inputs)
 
-    def test_254_absences_are_not_the_net_difference_of_30(self):
+    def test_active_scope_separates_112_missing_active_nfs_from_112_unconfirmed_sap_nfs(self):
         report = self.workbooks["Report_Faturamento.xlsx"]
         summary = report["SAP x Prefeitura"].set_index("Indicador")["Valor"]
-        self.assertEqual(summary["Qtd NFs Prefeitura"], 2239)
-        self.assertEqual(summary["Qtd NFs SAP"], 2209)
+        self.assertEqual(summary["Qtd NFs Prefeitura"], 2209)
+        self.assertEqual(summary["Qtd NFs SAP"], 2097)
         self.assertEqual(summary["Qtd NFs Comuns"], 2097)
-        self.assertEqual(summary["Qtd Somente Prefeitura"], 142)
-        self.assertEqual(summary["Qtd Somente SAP"], 112)
-        self.assertEqual(summary["Qtd Não Conciliadas"], 254)
-        self.assertEqual(len(report["Nao_Conciliadas"]), 254)
-        self.assertAlmostEqual(summary["Diferença"], 812818.54, places=6)
-        self.assertAlmostEqual(report["Nao_Conciliadas"]["Diferença"].sum(), 812818.54, places=6)
+        self.assertEqual(summary["Qtd Somente Prefeitura"], 112)
+        self.assertEqual(summary["Qtd Somente SAP"], 0)
+        self.assertEqual(summary["Qtd Não Conciliadas"], 112)
+        self.assertEqual(len(report["Nao_Conciliadas"]), 112)
+        self.assertEqual(report['SAP_Sem_Prefeitura']['Nº Nota Fiscal'].nunique(), 112)
+        self.assertAlmostEqual(summary["Diferença"], 1109927.28, places=6)
+        self.assertAlmostEqual(report["Nao_Conciliadas"]["Diferença"].sum(), 1109927.28, places=6)
 
     def test_check_has_113_exceptions_and_preserves_known_totals(self):
         check = self.workbooks["Check_Faturamento.xlsx"]
@@ -52,13 +53,15 @@ class SeptemberTests(unittest.TestCase):
         sources = self.workbooks['Check_Faturamento.xlsx']['Controle_Entradas'].attrs['layout_sources']
         result, _ = prepare_operational(self.workbooks, sources)
         check, report = result['Check_Faturamento.xlsx'], result['Report_Faturamento.xlsx']
-        self.assertEqual(len(report['Nao_Conciliadas']), 254)
+        self.assertEqual(len(report['Nao_Conciliadas']), 112)
         self.assertEqual(len(check['Excecoes']), 113)
-        self.assertEqual(len(report['Notas Emitidas']), 2561)
+        self.assertEqual(len(report['Notas Emitidas']), 2431)
+        self.assertEqual(len(report['ZSD008 Completo']), 2561)
+        self.assertEqual(len(report['Notas Emitidas']) + len(report['ZSD008 Canceladas']) + len(report['SAP_Sem_Prefeitura']), 2561)
         self.assertEqual(len(check['Prefeitura - Notas emitidas']) + len(check['Prefeitura completo canceladas']), 2239)
-        self.assertEqual(len(check['Notas emitidas - Razão']), sources['FS10N']['Tipo de documento'].str.strip().str.upper().eq('RV').sum())
-        self.assertAlmostEqual(report['Análise']['Valor'].sum(), sources['ZSD008']['Valor Bruto'].sum(), places=6)
-        self.assertAlmostEqual(report['Receita por Mês']['Valor'].sum(), sources['ZSD008']['Valor Bruto'].sum(), places=6)
+        self.assertEqual(len(check['Notas emitidas - Razão']), 2430)
+        self.assertAlmostEqual(report['Análise']['Valor'].sum(), 31263074.19, places=6)
+        self.assertAlmostEqual(report['Receita por Mês']['Valor'].sum(), 31263074.19, places=6)
 
     def test_common_values_are_compatible_and_quality_is_visible(self):
         for sheets in self.workbooks.values():

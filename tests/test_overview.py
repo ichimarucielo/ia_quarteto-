@@ -33,15 +33,16 @@ class OverviewTests(unittest.TestCase):
 
     def test_overlapping_alerts_count_unique_nfs(self):
         metrics = self.overview["Métricas"].set_index("Indicador")["Valor"]
-        self.assertEqual(metrics["NFs únicas com alerta"], 4)
-        self.assertEqual(self.overview["Diagnósticos"]["NFs únicas na categoria"].sum(), 5)
-        self.assertEqual(metrics["SAP — valor bruto"], 135)
+        self.assertEqual(metrics["NFs únicas com alerta"], 1)
+        self.assertEqual(self.overview["Diagnósticos"]["NFs únicas na categoria"].sum(), 2)
+        self.assertEqual(metrics["SAP — valor bruto"], 110)
         self.assertEqual(metrics["SAP — RV do Check (absoluto da soma)"], 95)
 
     def test_missing_source_is_not_zero_and_compound_reference_is_separate(self):
         detail = self.overview["Conciliação por NF"].set_index("NF")
-        self.assertTrue(pd.isna(detail.loc["003", "Valor Prefeitura"]))
-        self.assertTrue(pd.isna(detail.loc["003", "Dif. Prefeitura - SAP"]))
+        self.assertEqual(detail.index.tolist(), ['001'])
+        self.assertEqual(self.overview['Prefeitura Canceladas']['Numero NF'].tolist(), ['002'])
+        self.assertEqual(self.overview['ZSD008 Sem Prefeitura']['Nº Nota Fiscal'].tolist(), ['003'])
         self.assertEqual(detail.loc["001", "Dif. Prefeitura - SAP"], -10)
         self.assertNotIn("001/002", detail.index)
         self.assertEqual(self.overview["RV sem referência"]["Referência"].tolist(), ["001/002"])
@@ -52,13 +53,24 @@ class OverviewTests(unittest.TestCase):
             path = Path(folder) / OUTPUT
             export_overview(self.overview, path, {})
             book = load_workbook(path, data_only=True)
-            self.assertEqual(book["Painel Geral"]["A7"].value, 135)
-            self.assertEqual(book["Painel Geral"]["M7"].value, 4)
+            self.assertEqual(book["Painel Geral"]["A7"].value, 110)
+            self.assertEqual(book["Painel Geral"]["M7"].value, 1)
             self.assertIn("não validado", book["Painel Geral"]["A4"].value)
             self.assertEqual(book["Painel Geral"]["A28"].value, "001")
             self.assertEqual(book["Conciliação por NF"]["A2"].value, "001")
             self.assertEqual(len(book["Painel Geral"]._charts), 1)
             series = book["Painel Geral"]._charts[0].series[0]
             self.assertEqual(series.cat.strRef.strCache.pt[0].v, "Ausências")
-            self.assertEqual(series.val.numRef.numCache.pt[0].v, 2)
+            self.assertEqual(series.val.numRef.numCache.pt[0].v, 0)
             book.close()
+
+    def test_active_notes_missing_in_sap_keep_nulls_and_cancelled_notes_never_enter_dashboard(self):
+        self.pref.loc[len(self.pref)] = ['005', 'E', 'SIM', 20.]
+        # Atualizar a fonte é explícito: o builder não altera os extratos.
+        sources = dict(self.sources, Prefeitura=self.pref)
+        result = build_overview(sources, self.books)
+        detail = result['Conciliação por NF'].set_index('NF')
+        self.assertEqual(set(detail.index), {'001','005'})
+        self.assertTrue(pd.isna(detail.loc['005', 'Valor SAP']))
+        self.assertTrue(pd.isna(detail.loc['005', 'Movimento SAP RV']))
+        self.assertTrue(pd.isna(detail.loc['005', 'Dif. Prefeitura - SAP']))

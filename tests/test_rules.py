@@ -44,8 +44,9 @@ class ReconciliationTests(unittest.TestCase):
         right = zsd008([["001.0", "A", 90]])
         report = build_report(left, right)
         self.assertTrue(report["Nao_Conciliadas"].empty)
-        self.assertEqual(report["SAP x Prefeitura"].iloc[2]["Valor"], 10)
-        self.assertEqual(len(report["Notas Emitidas"]), 1)
+        self.assertEqual(report["SAP x Prefeitura"].iloc[2]["Valor"], 0)
+        self.assertTrue(report["Notas Emitidas"].empty)
+        self.assertEqual(len(report["ZSD008 Canceladas"]), 1)
 
     def test_invalid_keys_do_not_become_exceptions(self):
         left = prefeitura([[key, "A", 10, "SIM"] for key in (None, "", "nan", "none", "0")])
@@ -61,6 +62,25 @@ class ReconciliationTests(unittest.TestCase):
 
 
 class CheckTests(unittest.TestCase):
+    def test_cancelled_and_unconfirmed_sap_records_are_separate_from_active_comparisons(self):
+        left = prefeitura([['10', 'A', 10, 'SIM'], ['20', 'B', 20, 'SIM'], ['30', 'C', 99, 'CANCELADA']])
+        right = zsd008([['10', 'A', 10], ['30', 'C', 999], ['40', 'D', 7]])
+        report = build_report(left, right)
+        summary = report['SAP x Prefeitura'].set_index('Indicador')['Valor']
+        self.assertEqual(summary['Saldo Prefeitura'], 30)
+        self.assertEqual(summary['Saldo SAP'], 10)
+        self.assertEqual(summary['Diferença'], 20)
+        self.assertEqual(report['Nao_Conciliadas']['NF Prefeitura'].tolist(), ['20'])
+        self.assertEqual(report['ZSD008 Canceladas']['Nº Nota Fiscal'].tolist(), ['30'])
+        self.assertEqual(report['SAP_Sem_Prefeitura']['Nº Nota Fiscal'].tolist(), ['40'])
+        self.assertEqual(len(report['ZSD008 Completo']), 3)
+        fs = pd.DataFrame([['10', 'RV', -10], ['30', 'RV', -999], ['40', 'RV', -7]],
+                          columns=['Referência', 'Tipo de documento', 'Montante em moeda interna'])
+        check = build_check(left, fs)
+        self.assertEqual(check['RV_Canceladas']['Referência'].tolist(), ['30'])
+        self.assertEqual(check['RV_Sem_Prefeitura_Ativa']['Referência'].tolist(), ['40'])
+        self.assertEqual(check['SAP x Prefeitura'].iloc[2]['Valor'], 20)
+
     def test_rv_exact_match_active_only_and_no_deduplication(self):
         left = prefeitura([["10", "A", 20, "SIM"], ["20", "B", 10, "CANCELADA"]])
         right = pd.DataFrame([

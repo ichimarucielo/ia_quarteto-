@@ -119,9 +119,13 @@ class PipelineTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "alterado durante"):
                     main.build_workbooks(*inputs)
 
-    def test_all_twelve_original_sheets_preserve_business_values(self):
+    def test_historical_source_rows_and_check_values_are_preserved(self):
         for filename, expected in self.reference["workbooks"].items():
             sheets = self.workbooks[filename]
+            if filename.startswith('Report'):
+                # O resumo agora é de ativas; o extrato completo permanece inalterado.
+                self.assertEqual(fingerprint(sheets['ZSD008 Completo'], historical_names=True), expected['Notas Emitidas'])
+                continue
             self.assertEqual([name for name in sheets if name in expected], list(expected))
             for name, control in expected.items():
                 with self.subTest(file=filename, sheet=name):

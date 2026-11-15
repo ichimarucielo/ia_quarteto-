@@ -36,7 +36,9 @@ def build_check(
     sap_balance = abs(issued["Montante em moeda interna"].astype(float).sum())
     divergences = compare_values(active, issued, other_key="Referência",
                                 other_value="Montante em moeda interna", absolute_other=True)
-    sap_only = fs10n_df[document_types.eq("RV") & ~references.isin(prefeitura_nfs)].copy()
+    cancelled_nfs = set(normalize_nf(cancelled["Numero NF"]))
+    sap_only = fs10n_df[document_types.eq("RV") & ~references.isin(prefeitura_nfs | cancelled_nfs)].copy()
+    cancelled_rv = fs10n_df[document_types.eq("RV") & references.isin(cancelled_nfs)].copy()
     sap_only["Motivo"] = "RV sem referência exata na Prefeitura ativa; verificar recorte, status ou referência composta"
     invalid = ~valid_nf(sap_only["Referência"])
     sap_only.loc[invalid, "Motivo"] = "Referência ausente, zero ou composta; sem associação automática de NF"
@@ -61,4 +63,5 @@ def build_check(
         "Excecoes": exceptions,
         "Divergencias_Valor": divergences,
         "RV_Sem_Prefeitura_Ativa": sap_only,
+        "RV_Canceladas": cancelled_rv,
     }

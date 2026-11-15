@@ -72,8 +72,8 @@ class ModelExportTests(unittest.TestCase):
             for name in ("Controle_Execucao", "Controle_Entradas", "Resumo_Conciliação", "Divergencias_Valor"):
                 self.assertEqual(workbook[name].sheet_state, "hidden")
             summary = workbook["SAP x Prefeitura"]
-            self.assertEqual(summary["C3"].value, "Saldo Prefeitura")
-            self.assertEqual(summary["C19"].value, "Diferença (Prefeitura x SAP)")
+            self.assertEqual(summary["C3"].value, "Saldo Prefeitura ativa")
+            self.assertEqual(summary["C19"].value, "Diferença (Prefeitura ativa x SAP)")
             self.assertIsNone(summary["B22"].value)
             self.assertIsNone(summary["B24"].value)
             self.assertIn("$B$1:$F$23", str(summary.print_area))
@@ -85,17 +85,22 @@ class ModelExportTests(unittest.TestCase):
         ])
 
     def test_current_rows_replace_old_template_records(self):
+        for name, workbook in self.values.items():
+            summary = workbook['SAP x Prefeitura']
+            expected = self.books[name]['SAP x Prefeitura'].set_index('Indicador')['Valor']
+            self.assertAlmostEqual(summary['D17'].value, -expected['Saldo SAP'], places=6)
+            self.assertAlmostEqual(summary['D3'].value + summary['D17'].value, summary['D19'].value, places=6)
         check = self.values["Check_Faturamento.xlsx"]
         active = self.books["Check_Faturamento.xlsx"]["Prefeitura Emitidas"]
         self.assertEqual(check["Prefeitura - Notas emitidas"].max_row - 2, len(active))
         self.assertAlmostEqual(check["SAP x Prefeitura"]["D3"].value, active["Valor Serviço"].sum(), places=6)
         report = self.values["Report_Faturamento.xlsx"]
-        zsd008 = self.sources["ZSD008"]
+        zsd008 = self.books["Report_Faturamento.xlsx"]["Notas Emitidas"]
         detail = report[next(name for name in report.sheetnames if name.startswith("Notas Emitidas "))]
         self.assertEqual(detail.max_row - 2, len(zsd008))
         self.assertAlmostEqual(detail["C1"].value, zsd008["Valor Bruto"].sum(), places=6)
         self.assertEqual(check["Excecoes"].max_row - 1, 113)
-        self.assertEqual(report["Nao_Conciliadas"].max_row - 1, 254)
+        self.assertEqual(report["Nao_Conciliadas"].max_row - 1, len(self.books["Report_Faturamento.xlsx"]["Nao_Conciliadas"]))
 
     def test_missing_history_does_not_reuse_reference_values(self):
         for filename in self.values:
@@ -112,7 +117,7 @@ class ModelExportTests(unittest.TestCase):
 
     def test_analysis_accounts_for_unmapped_products_without_losing_total(self):
         report = self.values["Report_Faturamento.xlsx"]
-        total = self.sources["ZSD008"]["Valor Bruto"].sum()
+        total = self.books["Report_Faturamento.xlsx"]["Notas Emitidas"]["Valor Bruto"].sum()
         analysis = report["Análise"]
         self.assertAlmostEqual(analysis["E67"].value, total, places=6)
         self.assertAlmostEqual(analysis["E2"].value + analysis["E68"].value, total, places=6)
@@ -121,7 +126,7 @@ class ModelExportTests(unittest.TestCase):
         self.assertAlmostEqual(analysis["F28"].value, analysis["E28"].value, places=6)
         names = [analysis.cell(row, 4).value for row in range(8, 64)
                  if str(analysis.cell(row, 2).value or "").isdigit()]
-        zsd008 = self.sources["ZSD008"]
+        zsd008 = self.books["Report_Faturamento.xlsx"]["Notas Emitidas"]
         mask = zsd008["Descrição"].str.strip().str.casefold().isin({str(name).strip().casefold() for name in names})
         self.assertAlmostEqual(analysis["E2"].value, zsd008.loc[mask, "Valor Bruto"].sum(), places=6)
 

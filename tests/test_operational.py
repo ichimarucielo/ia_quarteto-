@@ -64,16 +64,16 @@ class OperationalTests(unittest.TestCase):
         result, metadata = prepare_operational(books, sources)
         check, report = result['Check_Faturamento.xlsx'], result['Report_Faturamento.xlsx']
         self.assertTrue(all(next(iter(book)) == 'Insights' for book in result.values()))
-        self.assertEqual(len(check['Notas emitidas - Razão']), 3)  # includes unmatched RV
+        self.assertEqual(len(check['Notas emitidas - Razão']), 2)
         self.assertEqual(len(books['Check_Faturamento.xlsx']['Notas Emitidas Razao']), 2)
         self.assertEqual(len(check['Estornadas - Razão']), 1)
         self.assertEqual(len(check['Nota Débito']), 1)
         self.assertEqual(len(check['Prefeitura completo canceladas']), 1)
         self.assertTrue(check['Reclassificações - Ok'].empty)
-        self.assertEqual(report['Notas Emitidas']['Coluna nova SAP'].tolist(), ['x', 'y', 'z'])
+        self.assertEqual(report['ZSD008 Completo']['Coluna nova SAP'].tolist(), ['x', 'y', 'z'])
         self.assertEqual(check['Prefeitura - Notas emitidas']['Numero NF'].tolist(), ['001'])
         self.assertEqual(check['Prefeitura - Notas emitidas']['Campo adicional'].tolist(), ['preservado'])
-        self.assertEqual(check['Notas emitidas - Razão']['Linha Origem'].tolist(), [4, 5, 6])
+        self.assertEqual(check['Notas emitidas - Razão']['Linha Origem'].tolist(), [4, 5])
         # All money remains traceable, including the unidentified row, without counting it twice.
         movement = check['BALANCETE']['Valor'].sum()
         review = check['Linhas SAP para Revisão']['Montante em moeda interna'].sum()
@@ -86,38 +86,37 @@ class OperationalTests(unittest.TestCase):
         books, sources = sample()
         result, _ = prepare_operational(books, sources)
         report = result['Report_Faturamento.xlsx']
-        self.assertAlmostEqual(report['Análise']['Valor'].sum(), 140.)
-        self.assertEqual(report['Análise']['Linhas'].sum(), 3)
-        self.assertIn('PRODUTO NOVO', report['Produtos sem Mapeamento']['Descrição'].tolist())
+        self.assertAlmostEqual(report['Análise']['Valor'].sum(), 100.)
+        self.assertEqual(report['Análise']['Linhas'].sum(), 2)
+        self.assertNotIn('PRODUTO NOVO', report['Produtos sem Mapeamento']['Descrição'].tolist())
+        self.assertIn('PRODUTO NOVO', report['ZSD008 Canceladas']['Descrição'].tolist())
         self.assertEqual(len(report['AntiFraude']), 1)
         self.assertEqual(len(report['Setup']), 1)
-        self.assertEqual(len(report['Contratos Cielo']), 1)
+        self.assertEqual(len(report['Contratos Cielo']), 0)
 
     def test_overview_totals_are_distinct_from_reconciliation_scope(self):
         books, sources = sample()
         result, _ = prepare_operational(books, sources)
         insights = result[OUTPUT]['Insights'].set_index('Indicador')
         self.assertTrue(insights.index.is_unique)
-        self.assertEqual(insights.loc['ZSD008 valor total', 'Valor'], 140.)
-        self.assertEqual(insights.loc['Prefeitura valor total', 'Valor'], 140.)
-        self.assertEqual(insights.loc['FS10N valor total', 'Valor'], -85.)
+        self.assertEqual(insights.loc['ZSD008 valor total — NFs ativas', 'Valor'], 100.)
         self.assertEqual(insights.loc['Prefeitura valor total — NFs ativas', 'Valor'], 100.)
         self.assertEqual(insights.loc['FS10N valor total — RV conciliados (absoluto)', 'Valor'], 100.)
-        self.assertEqual(insights.loc['Qtd NFs únicas no conjunto das fontes', 'Quantidade'], 3)
+        self.assertEqual(insights.loc['Qtd NFs ativas da Prefeitura', 'Quantidade'], 1)
         self.assertEqual(str(insights['Quantidade'].dtype), 'Int64')
-        self.assertTrue(pd.isna(insights.loc['Qtd NFs únicas no conjunto das fontes', 'Valor']))
+        self.assertTrue(pd.isna(insights.loc['Qtd NFs ativas da Prefeitura', 'Valor']))
 
     def test_split_variants_use_existing_split_account_and_preserve_source_description(self):
         books, sources = sample()
         sources['ZSD008']['Descrição'] = ['STELO - Split de Pagamento BAU BC', 'stelo - split novo', 'PRODUTO NOVO']
         result, _ = prepare_operational(books, sources)
         report = result['Report_Faturamento.xlsx']
-        self.assertEqual(report['Notas Emitidas']['Produto'].tolist(), ['Split', 'Split', 'PRODUTO NOVO'])
+        self.assertEqual(report['Notas Emitidas']['Produto'].tolist(), ['Split', 'Split'])
         split = report['Análise'][report['Análise']['Produto'].eq('Split')]
         self.assertEqual(set(split['Conta Contábil']), {'4101012535'})
         self.assertEqual(split['Valor'].sum(), 100.)
         self.assertEqual(report['Notas Emitidas'].iloc[0]['Descrição'], 'STELO - Split de Pagamento BAU BC')
-        self.assertEqual(report['Produtos sem Mapeamento']['Descrição'].tolist(), ['PRODUTO NOVO'])
+        self.assertEqual(report['ZSD008 Canceladas']['Descrição'].tolist(), ['PRODUTO NOVO'])
 
     def test_june_through_november_and_mixed_months_use_actual_dates(self):
         for month in range(6, 12):
@@ -128,7 +127,7 @@ class OperationalTests(unittest.TestCase):
                 result, _ = prepare_operational(books, sources)
                 monthly = result['Report_Faturamento.xlsx']['Receita por Mês']
                 self.assertEqual(set(monthly['Mês']), {f'2027-{month:02}'})
-                self.assertEqual(monthly['Valor'].sum(), 140.)
+                self.assertEqual(monthly['Valor'].sum(), 100.)
                 self.assertNotIn('2024', ' '.join(result['Report_Faturamento.xlsx']))
         sources['ZSD008'].loc[0, 'Data RPS'] = pd.Timestamp('2027-06-15')
         result, _ = prepare_operational(books, sources)

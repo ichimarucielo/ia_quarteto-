@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "run_id": "20261113T130629_298358Z_c68597b4ea93",
-  "created_at_utc": "2026-11-13T13:06:39.143262+00:00",
+  "run_id": "20261115T030047_464562Z_b55716444a4c",
+  "created_at_utc": "2026-11-15T03:01:00.425698+00:00",
   "status": "generated",
   "business_approval": "pending",
   "runtime": {
@@ -31,16 +31,16 @@
     "value_tolerance": 0.01,
     "code_sha256": {
       "main.py": "bf621142e2d475de5cbd88258284e5f45e24e781b765906a03d11d36b6140ba7",
-      "src\\check.py": "037be08f9151a537f3278e77b96f72294cedbea941afdbd5aa638cff4305f6f4",
+      "src\\check.py": "3312e5eb35386f127d5f60bfa8c96a863870ab5f45016073421971070a183a38",
       "src\\export.py": "8d76bb8725849bb04625d5c4dbeef642d23e9d66bf11540e68e2cf1ff858d571",
       "src\\ingestion.py": "9904606eeeb2caefe8f7202e78137cabe95cffa876baa1493620513150919b77",
-      "src\\model_export.py": "f0e91339fd117192d969666f36209e6dbf9e52e72b7d2c0c56f77f28213353f4",
+      "src\\model_export.py": "a5134e5d600d15a0e1fd13dc4bdb11400eea7a0c13fc54c083827779ae84347d",
       "src\\normalization.py": "8b958a489732e31936af7365e96913c099b63ff4a2b2adbb132b38baf33b9341",
-      "src\\operational.py": "7b665b548c16d8f4f507ed1ce48e7b84f34fd5a18fb24da105b5b722392a3ed4",
-      "src\\overview.py": "f3e50aa5d02fa1a316d7e952091d2c745ff65ed85959b51a5737179028962ad6",
+      "src\\operational.py": "854a1019a6334e2ad7f5a55f83f7c01d9cfe18ed6ed538b223109d30e1388b6c",
+      "src\\overview.py": "1a9747e55622cb85d57dd1370d999a0d5fc2ae93c4521a2b51910695175777a3",
       "src\\overview_export.py": "43534e85be94937c85714ca3735bd62b439e9a78a021a56839715482ea9fc6a1",
-      "src\\reconciliation.py": "b640e7a231d6a7aa03e694eaa227d30bc051f621a71b747c075f66ed8983783b",
-      "src\\report.py": "b72883cd5a69abb56452656102167cd2cf53ee36af8c9b923cfe710df657b336",
+      "src\\reconciliation.py": "5c949a0c987cb224fe44759fdaa79d6426effdeb91df4cca99fda2d91996725d",
+      "src\\report.py": "7c456f580f00801aa1ba196e6a9fe5b45c919bc909c93664cbf7574461ae622d",
       "src\\validation.py": "e02daee2f84458d62dcfa764b36c0380c1cf62f6434e65ce855e41a5c2736c38"
     },
     "period_validated": false,
@@ -149,6 +149,7 @@
       }
     ],
     "operational": {
+      "comparison_scope": "prefeitura_active_exact_nf_only",
       "account_mapping": {
         "path": "config\\platform_accounts.csv",
         "sha256": "1c765ed978e9cfecac5c3c291c3de4f2da4818d2ad0369651d241f41de9fc9d8",
@@ -161,13 +162,13 @@
   },
   "outputs": {
     "Check_Faturamento.xlsx": {
-      "sha256": "087f6e0a7e593915991e52debe23178af297c9ac976db194e26c0f9ca46ceac6",
+      "sha256": "14c3dcc10baf4021894be765fa0c0f35704cd29bfc72e6c57a82b32542a319cb",
       "sheets": {
-        "Insights": 23,
+        "Insights": 20,
         "SAP x Prefeitura": 8,
         "Prefeitura - Notas emitidas": 2222,
         "Prefeitura completo canceladas": 21,
-        "Notas emitidas - Razão": 2627,
+        "Notas emitidas - Razão": 2577,
         "Estornadas - Razão": 26,
         "Nota Débito": 20,
         "BALANCETE": 16,
@@ -179,7 +180,10 @@
         "Linhas SAP para Revisão": 1,
         "Excecoes": 1,
         "Divergencias_Valor": 0,
-        "RV_Sem_Prefeitura_Ativa": 50,
+        "RV_Sem_Prefeitura_Ativa": 24,
+        "FS10N Completo": 2690,
+        "FS10N Canceladas": 26,
+        "FS10N Sem Prefeitura": 86,
         "Controle_Entradas": 32
       },
       "layout": "dados",
@@ -201,25 +205,31 @@
         "Linhas SAP para Revisão",
         "Excecoes",
         "Divergencias_Valor",
-        "RV_Sem_Prefeitura_Ativa"
+        "RV_Sem_Prefeitura_Ativa",
+        "FS10N Completo",
+        "FS10N Canceladas",
+        "FS10N Sem Prefeitura"
       ],
       "sheet_rows_kind": "data_rows_excluding_headers"
     },
     "Report_Faturamento.xlsx": {
-      "sha256": "84b085b5b473c712f19310c215e29478c1b688d0dc26167a65b143e0e50bbf6b",
+      "sha256": "0275fa2da2a2db3f35161ee6d02c209d3d8e8ed4a87cf35ad5dbfeee2ddd01d3",
       "sheets": {
         "Insights": 23,
         "Análise": 27,
-        "SAP x Prefeitura": 12,
-        "Notas Emitidas": 2601,
-        "Setup": 38,
+        "SAP x Prefeitura": 11,
+        "Notas Emitidas": 2577,
+        "ZSD008 Completo": 2601,
+        "ZSD008 Canceladas": 6,
+        "SAP_Sem_Prefeitura": 18,
+        "Setup": 37,
         "Contratos Cielo": 17,
         "BALANCETE": 16,
         "Receita por Mês": 27,
-        "AntiFraude": 608,
-        "Resumo por Cliente": 1250,
+        "AntiFraude": 605,
+        "Resumo por Cliente": 1249,
         "Produtos sem Mapeamento": 0,
-        "Nao_Conciliadas": 32,
+        "Nao_Conciliadas": 1,
         "Divergencias_Valor": 0,
         "Canceladas_SAP": 4,
         "Cadastro_Divergente": 0,
@@ -232,6 +242,9 @@
         "Análise",
         "SAP x Prefeitura",
         "Notas Emitidas",
+        "ZSD008 Completo",
+        "ZSD008 Canceladas",
+        "SAP_Sem_Prefeitura",
         "Setup",
         "Contratos Cielo",
         "BALANCETE",
@@ -247,14 +260,19 @@
       "sheet_rows_kind": "data_rows_excluding_headers"
     },
     "Painel_Geral_Faturamento.xlsx": {
-      "sha256": "7242da0fa5458d1794ee3a3fa011735685dd4cbd33f7fd9e638a36d2843632e3",
+      "sha256": "caa652138c6cdba62fc9d5f2a263b1796751fe8beae57de9be8eb917cc6207a9",
       "sheets": {
-        "Insights": 16,
-        "Diagnósticos": 7,
-        "Conciliação por NF": 2258,
+        "Insights": 13,
+        "Diagnósticos": 5,
+        "Conciliação por NF": 2222,
         "Movimento por conta": 16,
         "RV sem referência": 5,
-        "Prioridades": 37,
+        "Prefeitura Canceladas": 21,
+        "FS10N Canceladas": 26,
+        "ZSD008 Canceladas": 6,
+        "FS10N Sem Prefeitura": 87,
+        "ZSD008 Sem Prefeitura": 18,
+        "Prioridades": 1,
         "Controle das fontes": 32
       },
       "layout": "dados",
@@ -265,6 +283,11 @@
         "Conciliação por NF",
         "Movimento por conta",
         "RV sem referência",
+        "Prefeitura Canceladas",
+        "FS10N Canceladas",
+        "ZSD008 Canceladas",
+        "FS10N Sem Prefeitura",
+        "ZSD008 Sem Prefeitura",
         "Prioridades"
       ],
       "sheet_rows_kind": "data_rows_excluding_headers"

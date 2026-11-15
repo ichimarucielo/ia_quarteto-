@@ -9,6 +9,7 @@ import pandas as pd
 
 from src.normalization import cancelled_status, normalize_nf, normalize_status, normalize_tax_id, valid_nf
 from src.validation import parse_dates, sap_document_mask
+from src.reconciliation import active_scope
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPPING = ROOT / "config/platform_accounts.csv"
@@ -187,9 +188,9 @@ def _named_summary(summary, source):
     """Nomes de apresentação preservam o recorte e os valores da conciliação."""
     result = summary.copy()
     names = {
-        "Saldo Prefeitura": "Prefeitura valor total — NFs ativas" if source == "FS10N" else "Prefeitura valor total",
-        "Saldo SAP": "FS10N valor total — RV conciliados (absoluto)" if source == "FS10N" else "ZSD008 valor total",
-        "Diferença": "Diferença Prefeitura ativa - FS10N RV conciliados" if source == "FS10N" else "Diferença Prefeitura total - ZSD008",
+        "Saldo Prefeitura": "Prefeitura valor total — NFs ativas",
+        "Saldo SAP": "FS10N valor total — RV conciliados (absoluto)" if source == "FS10N" else "ZSD008 valor total — NFs ativas",
+        "Diferença": "Diferença Prefeitura ativa - FS10N RV conciliados" if source == "FS10N" else "Diferença Prefeitura ativa - ZSD008",
     }
     result["Indicador"] = result["Indicador"].map(lambda label: names.get(label, label))
     result["Unidade"] = result["Indicador"].map(lambda label: "Quantidade" if label.startswith("Qtd") else "R$")
@@ -206,7 +207,8 @@ def prepare_operational(workbooks, sources):
     documents, unidentified = sap[documented].copy(), sap[~documented].copy()
     unidentified["Motivo"] = "SEM IDENTIFICAÇÃO DOCUMENTAL: não somado aos movimentos por conta; revisar total/rodapé ou dado incompleto"
     types = normalize_status(documents["Tipo de documento"])
-    rv = _annotate_rv(documents[types.eq("RV")], pref)
+    _, active_documents, cancelled_documents, unknown_documents = active_scope(pref, documents, "Referência")
+    rv = _annotate_rv(active_documents[normalize_status(active_documents["Tipo de documento"]).eq("RV")], active)
     ef, dg = documents[types.eq("EF")].copy(), documents[types.eq("DG")].copy()
     texts = documents["Texto"].fillna("").astype(str) if "Texto" in documents else pd.Series("", index=documents.index)
     candidates = documents[types.isin({"EF", "DG"}) | (types.eq("DZ") & texts.str.contains(r"\bcancel", case=False, regex=True))].copy()
@@ -215,6 +217,9 @@ def prepare_operational(workbooks, sources):
     movements["Natureza"] = "MOVIMENTO DO EXTRATO: NÃO CONTÉM SALDOS INICIAL/FINAL"
     mapped, mapping_record = _accounts(zsd008)
     zsd008["Produto"] = mapped["Produto"].to_numpy()
+    complete_zsd008 = zsd008.copy()
+    _, zsd008, cancelled_zsd008, unknown_zsd008 = active_scope(pref, zsd008, "Nº Nota Fiscal")
+    mapped = mapped[normalize_nf(mapped["Nº Nota Fiscal"]).isin(normalize_nf(active["Numero NF"]))].copy()
     analysis = _summary(mapped, ["Conta Contábil", "Descrição Conta", "Produto", "Descrição", "Mapeamento"], "Valor Bruto", "Nº Nota Fiscal")
     unknown = mapped[mapped["Mapeamento"].eq("SEM MAPEAMENTO")].copy()
     setup = zsd008[zsd008["Descrição"].fillna("").map(_text).str.contains("setup", regex=False)].copy()
@@ -226,6 +231,7 @@ def prepare_operational(workbooks, sources):
                     ("BALANCETE", "Movimento dos documentos FS10N por conta/tipo; saldos inicial/final não fornecidos."),
                     ("Reclassificações", "Sem fonte de ajustes aprovados; aba Reclassificações - Ok permanece vazia."),
                     ("Linhas SAP para revisão", f"{len(unidentified)} linhas sem identificação documental, mantidas em aba própria.")]
+    observations.append(("Regra das comparações", "Somente NFs ativas na Prefeitura e referências exatas nas fontes SAP. Canceladas e SAP sem Prefeitura estão separados e não compõem os saldos comparados."))
     check = workbooks["Check_Faturamento.xlsx"]
     report = workbooks["Report_Faturamento.xlsx"]
     check_summary = _named_summary(check["SAP x Prefeitura"], "FS10N")
@@ -248,13 +254,13 @@ def prepare_operational(workbooks, sources):
     check_sections = [
         ("Prefeitura - Notas emitidas", active, "Valor Serviço", "Notas ativas do arquivo Prefeitura."),
         ("Prefeitura completo canceladas", cancelled, "Valor Serviço", "Todas as colunas das canceladas recebidas; sem histórico externo."),
-        ("Notas emitidas - Razão", rv, "Montante em moeda interna", "Todos os RV do extrato. Valor Prefeitura por NF é referência repetida por linha SAP: não somar essa coluna."),
+        ("Notas emitidas - Razão", rv, "Montante em moeda interna", "Somente RV de NFs ativas da Prefeitura. Valor Prefeitura por NF é referência repetida: não somar essa coluna."),
         ("Estornadas - Razão", ef, "Montante em moeda interna", "Todos os EF recebidos; sem inferir confirmação fiscal."),
         ("Nota Débito", dg, "Montante em moeda interna", "Todos os DG recebidos."),
         ("Cancelamento NF", cancellation, "Valor Serviço", "Uma linha por nota cancelada recebida, com revisão de NF/RPS."),
     ]
     check_book = {
-        "Insights": _insights(check_summary, check_sections, observations + coverage),
+        "Insights": _insights(check_summary, [check_sections[0], check_sections[2]], observations + coverage),
         "SAP x Prefeitura": check_summary,
         **{name: frame for name, frame, _, _ in check_sections[:5]},
         "BALANCETE": movements.copy(),
@@ -267,19 +273,25 @@ def prepare_operational(workbooks, sources):
         "Excecoes": check["Excecoes"].copy(),
         "Divergencias_Valor": check["Divergencias_Valor"].copy(),
         "RV_Sem_Prefeitura_Ativa": check["RV_Sem_Prefeitura_Ativa"].copy(),
+        "FS10N Completo": sap.copy(),
+        "FS10N Canceladas": cancelled_documents,
+        "FS10N Sem Prefeitura": unknown_documents,
         "Controle_Entradas": check["Controle_Entradas"].copy(),
     }
     report_sections = [
-        ("Notas Emitidas", zsd008, "Valor Bruto", "ZSD008 completo, com todas as colunas recebidas."),
+        ("Notas Emitidas", zsd008, "Valor Bruto", "ZSD008 de NFs ativas na Prefeitura, com todas as colunas recebidas."),
         ("Setup", setup, "Valor Bruto", "Descrição contém SETUP."),
         ("Contratos Cielo", cielo, "Valor Bruto", "Razão social contém CIELO; não é exceção automática."),
         ("Produtos sem Mapeamento", unknown, "Valor Bruto", "Mantidos no ZSD008 e na Análise; exigir revisão do cadastro contábil."),
     ]
     report_book = {
-        "Insights": _insights(report_summary, report_sections, observations[:3] + observations[-1:] + coverage),
+        "Insights": _insights(report_summary, report_sections, observations[:3] + observations[-2:] + coverage),
         "Análise": analysis,
         "SAP x Prefeitura": report_summary,
         "Notas Emitidas": zsd008,
+        "ZSD008 Completo": complete_zsd008,
+        "ZSD008 Canceladas": cancelled_zsd008,
+        "SAP_Sem_Prefeitura": unknown_zsd008,
         "Setup": setup,
         "Contratos Cielo": cielo,
         "BALANCETE": movements.copy(),
@@ -294,26 +306,23 @@ def prepare_operational(workbooks, sources):
         if name not in result:
             metrics = book["Métricas"].set_index("Indicador")["Valor"]
             general = pd.DataFrame([
-                ("ZSD008 valor total", zsd008["Valor Bruto"].sum()),
-                ("Prefeitura valor total", pref["Valor Serviço"].sum()),
-                ("FS10N valor total", documents["Montante em moeda interna"].sum()),
+                ("ZSD008 valor total — NFs ativas", zsd008["Valor Bruto"].sum()),
                 ("Prefeitura valor total — NFs ativas", active["Valor Serviço"].sum()),
                 ("FS10N valor total — RV conciliados (absoluto)", metrics["SAP — RV do Check (absoluto da soma)"]),
-                ("Diferença Prefeitura total - ZSD008", metrics["Diferença Prefeitura total - SAP"]),
+                ("Diferença Prefeitura ativa - ZSD008", active["Valor Serviço"].sum() - zsd008["Valor Bruto"].sum()),
                 ("Diferença Prefeitura ativa - FS10N RV conciliados", metrics["Diferença Prefeitura ativa - SAP Check"]),
             ], columns=["Indicador", "Valor"])
             for label, old in (("Qtd NFs únicas com alerta", "NFs únicas com alerta"),
-                               ("Qtd NFs únicas no conjunto das fontes", "NFs únicas nas três fontes"),
-                               ("Qtd linhas RV FS10N sem referência válida", "RV sem referência válida (linhas)")):
+                               ("Qtd NFs ativas da Prefeitura", "NFs únicas nas três fontes")):
                 general.loc[len(general)] = [label, metrics[old]]
-            notes = [("Critério do total FS10N", "Soma com sinal de todos os movimentos documentais (RV, EF, DG e demais tipos); exclui linhas sem identificação em revisão."),
+            notes = [("Regra das comparações", "Somente NFs ativas na Prefeitura. Canceladas e SAP sem Prefeitura permanecem em abas separadas."),
                      ("FS10N RV conciliados", "Absoluto da soma somente dos RV com NF exata na Prefeitura ativa. Não é o total da FS10N."),
-                     ("NFs no conjunto das fontes", "Contagem distinta da união das fontes; não exige presença simultânea nas três.")]
+                     ("NFs ativas", "Todas as NFs ativas da Prefeitura, incluindo as sem correspondência SAP; ausência não vira valor zero.")]
             result[name] = {"Insights": _insights(general, [], notes + coverage), **{key: frame.copy() for key, frame in book.items() if key != "Métricas"}}
             if "Movimento por conta" in result[name]:
                 result[name]["Movimento por conta"] = movements.copy()
     for book in result.values():
         for frame in book.values():
             frame.attrs = {}
-    return result, {"account_mapping": mapping_record, "sap_document_rows": len(documents),
+    return result, {"comparison_scope": "prefeitura_active_exact_nf_only", "account_mapping": mapping_record, "sap_document_rows": len(documents),
                     "sap_review_rows": len(unidentified), "cancellation_rule": "full_tokens_nf_rps_no_fiscal_approval"}

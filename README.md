@@ -14,7 +14,7 @@ src/
     validation.py        Layout, chaves, empresa e cobertura de datas
     reconciliation.py    Presença, comparação de valores e diagnósticos
     check.py             Prefeitura ativa x SAP FS10N/RV
-    report.py            Prefeitura completa x SAP ZSD008/SAP
+    report.py            Prefeitura ativa x SAP ZSD008, com canceladas separadas
     operational.py       Seções contábeis completas, insights e agregações por mês/conta
     export.py            Exportação e publicação conjunta da execução
     model_export.py      Exportação visual legada, somente quando solicitada
@@ -23,7 +23,7 @@ config/
 tests/
     test_rules.py        Normalização e regras de presença
     test_controls.py     Falhas de entrada, valor, escopo e publicação
-    test_pipeline.py     Regressão das 12 abas históricas e Excel completo
+    test_pipeline.py     Regressão dos extratos completos, Check e publicação Excel
     test_september.py    Segundo conjunto real: 254 ausências e 113 exceções
     test_operational.py  Seções, totais, troca de mês, cancelamentos e integração sem modelos
     fixtures/            Manifestos históricos, sem duplicar os extratos
@@ -75,15 +75,19 @@ Saldo SAP permanece o absoluto da soma dos RV encontrados.
 `Excecoes` contém somente ausências de Prefeitura ativa no RV. O resumo diferencia
 NFs únicas de quantidade de linhas. `Divergencias_Valor` compara valores agrupados
 das NFs comuns, usando o absoluto do saldo RV de cada NF.
-`RV_Sem_Prefeitura_Ativa` explicita os RV que ficaram fora do cruzamento; inclui
-notas canceladas, referências compostas e referências inválidas. Não significa
-automaticamente SAP sem documento fiscal.
+`RV_Sem_Prefeitura_Ativa` explicita RV sem NF reconhecida na Prefeitura, incluindo
+referências compostas e inválidas. RV de NFs canceladas ficam em `RV_Canceladas`,
+sem entrar nesse diagnóstico de ativas. Não se infere situação fiscal de uma NF
+que não aparece na Prefeitura recebida.
 
-**Report:** usa Prefeitura completa e SAP completo. Linhas são agregadas por
-NF antes da comparação. `Nao_Conciliadas` mantém somente ausências por origem:
-`PREFEITURA_SEM_SAP` e `SAP_SEM_PREFEITURA`.
-Os contadores de cada lado e a soma de ausências aparecem no resumo.
-Diferença entre as quantidades das fontes não representa quantidade de ausências.
+**Report:** compara somente Prefeitura ativa e ZSD008 das mesmas NFs ativas.
+Linhas são agregadas por NF antes da comparação. `Nao_Conciliadas` contém notas
+ativas da Prefeitura sem ZSD008. NFs SAP sem Prefeitura não são assumidas ativas:
+ficam em `SAP_Sem_Prefeitura`, fora dos saldos e alertas da conciliação principal.
+`ZSD008 Canceladas` conserva as linhas de NFs canceladas e `ZSD008 Completo`
+conserva todo o extrato. As três partições (ativas, canceladas e sem Prefeitura)
+recompõem todas as linhas e valores originais, sem descarte ou deduplicação.
+Esse recorte vale para resumos, presença, valores, cadastro e segmentos financeiros.
 
 O Report acrescenta:
 
@@ -95,9 +99,9 @@ O Report acrescenta:
 - `Controle_Entradas`: cobertura de datas, empresa, duplicatas, avisos, fontes e hashes.
   Essa aba também está no Check.
 
-As cinco primeiras linhas dos resumos canônicos foram mantidas. No Check operacional,
-`Notas emitidas - Razão` contém **todos** os RV, incluindo os fora do cruzamento;
-o indicador Saldo SAP continua restrito aos RV de notas ativas correspondentes.
+No Check operacional, `Notas emitidas - Razão` e o indicador Saldo SAP usam somente
+os RV de notas ativas correspondentes. `FS10N Completo`, `FS10N Canceladas` e
+`FS10N Sem Prefeitura` permitem conferir o extrato e as exclusões do cruzamento.
 O valor Prefeitura por NF na linha RV é informativo e pode se repetir entre
 lançamentos da mesma nota: essa coluna não deve ser somada.
 Diagnósticos podem se sobrepor: não some seus contadores como se fossem NFs
@@ -161,7 +165,8 @@ Somente `Controle_Entradas`/`Controle das fontes` ficam ocultas; os diagnóstico
 | SAP x Prefeitura | Prefeitura ativa × RV com referência NF exata |
 | Prefeitura - Notas emitidas | Todas as linhas ativas, com todas as colunas recebidas |
 | Prefeitura completo canceladas | Todas as linhas canceladas e todas as colunas recebidas |
-| Notas emitidas - Razão | Todos os RV, com indicação da correspondência à Prefeitura |
+| Notas emitidas - Razão | RV com referência exata em NF ativa da Prefeitura |
+| FS10N Completo / FS10N Canceladas / FS10N Sem Prefeitura | Extrato integral e registros separados do cruzamento ativo |
 | Estornadas - Razão / Nota Débito | Todos os EF / todos os DG, respectivamente |
 | BALANCETE / Resumo por Tipo | Movimento documental por conta/tipo; não saldos de abertura/fechamento |
 | Cancelamento NF | Uma linha por NF cancelada, valores e candidatos SAP para revisão |
@@ -173,9 +178,10 @@ Somente `Controle_Entradas`/`Controle das fontes` ficam ocultas; os diagnóstico
 
 | Report: aba | Conteúdo e critério |
 | --- | --- |
-| Insights / SAP x Prefeitura | Controles e resumo da Prefeitura completa × SAP |
+| Insights / SAP x Prefeitura | Controles e resumo da Prefeitura ativa × ZSD008 das mesmas NFs ativas |
 | Análise | Quantidades e valores por conta, descrição de produto e situação do mapeamento |
-| Notas Emitidas | SAP inteiro, incluindo colunas adicionais presentes no arquivo |
+| Notas Emitidas | SAP de NFs ativas, incluindo colunas adicionais presentes no arquivo |
+| ZSD008 Completo / ZSD008 Canceladas / SAP_Sem_Prefeitura | Extrato integral e registros fora da conciliação ativa |
 | Setup / Contratos Cielo | Descrição contém SETUP / razão social contém CIELO |
 | BALANCETE | Mesmo movimento documental FS10N do Check |
 | Receita por Mês | Valor e quantidades por mês da Data RPS e descrição, somente períodos recebidos |
@@ -184,6 +190,9 @@ Somente `Controle_Entradas`/`Controle das fontes` ficam ocultas; os diagnóstico
 | Produtos sem Mapeamento | Registros mantidos na receita total que exigem cadastro contábil |
 | Nao_Conciliadas / Divergencias_Valor / Canceladas_SAP / Cadastro_Divergente | Diagnósticos completos |
 
+Análise, Setup, Contratos Cielo, Receita por Mês, AntiFraude e Resumo por Cliente
+seguem o mesmo recorte de NFs ativas. Canceladas e situação fiscal não confirmada
+permanecem nas abas separadas, sem compor os saldos comparados dos Insights.
 As agregações são tabelas de valores calculadas em Python, sem exigir atualização
 de tabela dinâmica no Excel. Identificadores permanecem texto, datas válidas viram
 datas Excel e datas inválidas conservam o texto original em coluna de revisão.
@@ -259,22 +268,30 @@ commits precisam existir no clone; em CI, use histórico completo.
 
 `baseline.json` permanece como registro original. `baseline_semantic.json` foi
 congelado **antes** destas correções, usando a mesma amostra inicial. A comparação
-das 12 abas tolera somente apresentação equivalente de identificadores numéricos,
-o auxiliar Valor Fatura nulo em vez do zero antigo e as linhas extras dos resumos.
-Valores e ordem das linhas originais continuam verificados por hash. Novas abas e
-mudanças de comportamento são cobertas por testes próprios e por exportação/releitura.
+dos dados completos ZSD008 e das abas históricas do Check conserva os hashes dos
+valores/ordem originais, com equivalência de nomes e identificadores e auxiliar
+Valor Fatura nulo em vez do zero antigo. O antigo resumo do Report incluía
+canceladas e deixou de ser o contrato de negócio: seu novo recorte é verificado
+por testes de partição, totais ativos, ausência, valores e exportação/releitura.
 
-Os testes de setembro verificam independentemente: 2.239 NFs da Prefeitura, 2.209
-do SAP, 2.097 comuns, 142 só na Prefeitura e 112 só no SAP; total de 254
-ausências e R$ 812.818,54 de diferença. O Check tem 113 exceções, somando
-R$ 4.472.099,73. A entrega operacional também verifica esses mesmos controles.
+Os testes de setembro verificam independentemente: Prefeitura com 2.239 NFs no
+arquivo, sendo 2.209 ativas; 2.097 ativas presentes no SAP e 112 ativas sem SAP.
+Outras 112 NFs SAP (130 linhas) ficam separadas por não aparecerem na Prefeitura.
+O saldo da Prefeitura ativa é R$ 32.373.001,47 e o ZSD008 das mesmas NFs ativas,
+R$ 31.263.074,19; diferença R$ 1.109.927,28. As 2.561 linhas SAP continuam no
+extrato completo. O Check mantém 113 exceções e diferença de R$ 4.472.099,73.
 
 Na amostra de outubro recebida, os controles operacionais são: 2.222 linhas de
 Prefeitura ativa, 21 canceladas, 2.627 RV, 26 EF, 20 DG e 2.601 linhas de SAP.
-Análise, receita por mês e resumo por cliente somam os mesmos R$ 28.416.657,10.
+O total SAP recebido é R$ 28.416.657,10; as comparações atuais utilizam somente
+seu subconjunto de notas ativas confirmadas na Prefeitura.
+No recorte ativo, FS10N e ZSD008 somam R$ 28.058.862,78 cada; a Prefeitura ativa
+soma R$ 28.079.249,86. A diferença de R$ 20.387,08 corresponde à NF ativa 126673,
+ausente nos dois extratos SAP recebidos. Ela permanece pendente, sem ajuste presumido.
 O movimento documental FS10N é -R$ 28.075.536,17; uma linha sem identificação
-repete esse total e fica fora do movimento, em revisão. Há 32 ausências no Report,
-uma exceção no Check. A linha Split antes sem mapeamento agora utiliza a conta
+repete esse total e fica fora do movimento, em revisão. As 32 ausências do Report
+antigo misturavam situações fiscais; o novo relatório separa as partições. Permanece
+uma exceção de NF ativa no Check. A linha Split utiliza a conta
 de Split confirmada acima. Dos 21 cancelamentos,
 17 têm referência/valor candidatos compatíveis e quatro não têm candidato; nenhum
 é aprovado automaticamente. Esses números são controles destas amostras, nunca
@@ -289,13 +306,13 @@ dois relatórios. Exibe insights tabulares, categorias de alerta e a relação c
 de NFs com alerta ordenadas por valor nominal; os detalhes permanecem filtráveis.
 
 O total com alerta conta cada NF uma única vez, mesmo quando há vários motivos.
-Os três primeiros indicadores são `ZSD008 valor total` (Valor Bruto de todas as
-linhas), `Prefeitura valor total` (Valor Serviço de todas as situações) e
-`FS10N valor total` (soma com sinal de todos os movimentos documentais, sem a
-linha de total separada para revisão). Prefeitura ativa e FS10N RV conciliados
-aparecem como subtotais distintos; o último é o absoluto da soma dos RV encontrados
-na Prefeitura ativa. As diferenças mantêm seus recortes identificados no nome.
-`NFs únicas no conjunto das fontes` conta a união das fontes, não a interseção.
+Os três primeiros indicadores são `ZSD008 valor total — NFs ativas`,
+`Prefeitura valor total — NFs ativas` e `FS10N valor total — RV conciliados
+(absoluto)`. Todos usam a Prefeitura ativa como escopo fiscal; a FS10N usa o
+absoluto da soma dos RV exatos, sem misturar EF/DG ou outros movimentos da conta.
+`Conciliação por NF`, alertas e prioridades contêm exclusivamente NFs ativas,
+incluindo as que estão ausentes no SAP. As canceladas e os registros sem Prefeitura
+têm abas próprias e não participam das contagens ou diferenças do painel inicial.
 Nos Insights dos três arquivos, contagens ficam na coluna Quantidade, como números
 inteiros com separador de milhar; dinheiro fica em Valor com moeda e duas casas.
 Os resumos SAP x Prefeitura também formatam cada linha conforme a unidade explícita.

@@ -87,10 +87,11 @@ class BusinessControlsTests(unittest.TestCase):
         left = prefeitura([["10", "A", 10, "SIM"], ["20", "B", 10, "SIM"]])
         result = build_report(left, zsd008([["10", "A", 10], ["30", "C", 10]]))
         summary = result["SAP x Prefeitura"].set_index("Indicador")["Valor"]
-        self.assertEqual(summary["Qtd NFs Prefeitura"] - summary["Qtd NFs SAP"], 0)
-        self.assertEqual(summary["Qtd Não Conciliadas"], 2)
+        self.assertEqual(summary["Qtd NFs Prefeitura"] - summary["Qtd NFs SAP"], 1)
+        self.assertEqual(summary["Qtd Não Conciliadas"], 1)
         self.assertEqual(summary["Qtd Somente Prefeitura"], 1)
-        self.assertEqual(summary["Qtd Somente SAP"], 1)
+        self.assertEqual(summary["Qtd Somente SAP"], 0)
+        self.assertEqual(len(result['SAP_Sem_Prefeitura']), 1)
 
 
 class ScopeTests(unittest.TestCase):
