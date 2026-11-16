@@ -57,7 +57,7 @@ class SeptemberTests(unittest.TestCase):
         self.assertEqual(len(check['Excecoes']), 113)
         self.assertEqual(len(report['Notas Emitidas']), 2431)
         self.assertEqual(len(report['ZSD008 Completo']), 2561)
-        self.assertEqual(len(report['Notas Emitidas']) + len(report['ZSD008 Canceladas']) + len(report['SAP_Sem_Prefeitura']), 2561)
+        self.assertEqual(len(report['Notas Emitidas']) + len(report['ZSD008 Canceladas']) + len(report['substituição']), 2561)
         self.assertEqual(len(check['Prefeitura - Notas emitidas']) + len(check['Prefeitura completo canceladas']), 2239)
         self.assertEqual(len(check['Notas emitidas - Razão']), 2430)
         self.assertAlmostEqual(report['Análise']['Valor'].sum(), 31263074.19, places=6)

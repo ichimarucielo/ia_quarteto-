@@ -54,6 +54,53 @@ def sample(month=6):
 
 
 class OperationalTests(unittest.TestCase):
+    def test_estorno_groups_cancelled_and_unmatched_without_losing_duplicate_entries(self):
+        books, sources = sample()
+        baseline, _ = prepare_operational(books, sources)
+        sap = sources["FS10N"]
+        for reference, kind, amount, document in [
+            ("002", "RV", -40., "15"),
+            ("999", "RV", -20., "12"),  # Mesma linha de negócio, outra linha de origem.
+            ("0000000000", "RV", -7., "16"),
+            ("Diversos 0", "EF", 7., "17"),
+        ]:
+            row = sap.iloc[0].copy()
+            row[["Referência", "Tipo de documento", "Montante em moeda interna", "Nº documento"]] = [reference, kind, amount, document]
+            sap.loc[len(sap)] = row
+        sap.attrs["source_rows"] = list(range(2, len(sap) + 2))
+        zsd = sources["ZSD008"]
+        row = zsd.iloc[0].copy()
+        row["Nº Nota Fiscal"], row["Valor Bruto"] = "999", 10.
+        zsd.loc[len(zsd)] = row
+        control = control_inputs(sources)
+        books = {"Check_Faturamento.xlsx": build_check(sources["Prefeitura"], sap),
+                 "Report_Faturamento.xlsx": build_report(sources["Prefeitura"], zsd)}
+        for book in books.values():
+            book["Controle_Entradas"] = control.copy()
+        books[OUTPUT] = build_overview(sources, books)
+        result, _ = prepare_operational(books, sources)
+        for filename in ("Check_Faturamento.xlsx", OUTPUT):
+            book = result[filename]
+            self.assertEqual(len(book["estorno"]), 5)
+            self.assertEqual(book["estorno"]["Nº documento"].eq("12").sum(), 2)
+            self.assertEqual(book["estorno"]["Referência"].eq("002").sum(), 2)
+            zeros = book["substituição"].query("Fonte == 'FS10N'")
+            self.assertEqual(zeros["Referência"].tolist(), ["0000000000", "Diversos 0"])
+            self.assertEqual(len(book["Linhas SAP para Revisão"]), 1)
+            self.assertNotIn("", book["estorno"]["Nº documento"].tolist())
+            for old in ("FS10N Sem Prefeitura", "FS10N Canceladas", "RV sem referência", "RV_Sem_Prefeitura_Ativa"):
+                self.assertNotIn(old, book)
+        self.assertEqual(result["Report_Faturamento.xlsx"]["substituição"]["Nº Nota Fiscal"].tolist(), ["999"])
+        self.assertEqual(len(result[OUTPUT]["substituição"]), 3)
+        for name in ("Check_Faturamento.xlsx", "Report_Faturamento.xlsx"):
+            pd.testing.assert_series_equal(result[name]["SAP x Prefeitura"]["Valor"], books[name]["SAP x Prefeitura"]["Valor"])
+
+    def test_only_zero_and_diversos_zero_references_are_substitutions(self):
+        from src.operational import _substitution_reference
+        refs = pd.DataFrame({"Referência": ["0000000000", "0", 0, 0.0, "Diversos 0", "DIVERSOS 000", "Diversos 10", "00123", "", "ABC0", "12 / 34", None]})
+        self.assertEqual(_substitution_reference(refs).tolist(),
+                         [True, True, True, True, True, True, False, False, False, False, False, False])
+
     def test_old_and_current_source_headers_are_accepted_with_sap_output_names(self):
         for header in ('Fatura Billing', 'Fatura billing', 'Fatura SAP'):
             frame = clean_columns(pd.DataFrame({header: ['00001']}))

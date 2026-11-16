@@ -197,6 +197,37 @@ def _named_summary(summary, source):
     return result
 
 
+def _substitution_reference(frame):
+    references = normalize_nf(frame["Referência"]).map(_text)
+    return references.str.fullmatch(r"(?:0+|diversos\s+0+)(?:[.,]0+)?", na=False)
+
+
+def _review_sheet_names(workbooks, sap):
+    """Agrupa as abas solicitadas, preservando cada registro e os saldos conciliados."""
+    check = workbooks["Check_Faturamento.xlsx"]
+    # Os dois recortes são disjuntos. Não deduplicar: lançamentos iguais podem ser reais.
+    reversal_rows = pd.concat([check["FS10N Sem Prefeitura"], check["FS10N Canceladas"]])
+    reversal_rows = reversal_rows[~_substitution_reference(reversal_rows)].sort_index(kind="stable")
+    zero_references = sap[_substitution_reference(sap)].copy()
+    review = sap[~sap_document_mask(sap)].copy()
+    aliases = {"FS10N Sem Prefeitura": "estorno",
+               "ZSD008 Sem Prefeitura": "substituição",
+               "SAP_Sem_Prefeitura": "substituição"}
+    removed = {"FS10N Canceladas", "RV sem referência", "RV_Sem_Prefeitura_Ativa"}
+    for filename, book in workbooks.items():
+        renamed = {aliases.get(name, name): frame for name, frame in book.items() if name not in removed}
+        if "estorno" in renamed:
+            renamed["estorno"] = reversal_rows.copy()
+            parts = []
+            if "substituição" in renamed:
+                parts.append(renamed["substituição"].assign(Fonte="ZSD008"))
+            parts.append(zero_references)
+            renamed["substituição"] = pd.concat(parts, ignore_index=True, sort=False)
+            if "Linhas SAP para Revisão" not in renamed:
+                renamed["Linhas SAP para Revisão"] = review.copy()
+        workbooks[filename] = renamed
+
+
 def prepare_operational(workbooks, sources):
     pref = clean_rows(sources["Prefeitura"], "Prefeitura")
     sap = clean_rows(sources["FS10N"], "FS10N")
@@ -321,6 +352,7 @@ def prepare_operational(workbooks, sources):
             result[name] = {"Insights": _insights(general, [], notes + coverage), **{key: frame.copy() for key, frame in book.items() if key != "Métricas"}}
             if "Movimento por conta" in result[name]:
                 result[name]["Movimento por conta"] = movements.copy()
+    _review_sheet_names(result, sap)
     for book in result.values():
         for frame in book.values():
             frame.attrs = {}
