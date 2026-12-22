@@ -2,6 +2,8 @@
 
 import argparse
 import hashlib
+import json
+import os
 import logging
 from pathlib import Path
 
@@ -12,10 +14,20 @@ from src.export import publish_run
 from src.ingestion import read_fs10n, read_prefeitura, read_zsd008
 from src.normalization import normalize_zsd008, normalize_fs10n, normalize_prefeitura
 from src.report import build_report
-from src.validation import control_inputs
+from src.validation import control_inputs, validate_keys
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 logger = logging.getLogger(__name__)
+
+
+def inspect_inputs(files, competence, date_basis):
+    sources = {
+        "Prefeitura": normalize_prefeitura(read_prefeitura(files["Prefeitura"])),
+        "FS10N": normalize_fs10n(read_fs10n(files["FS10N"])),
+        "ZSD008": normalize_zsd008(read_zsd008(files["ZSD008"])),
+    }
+    control = control_inputs(sources, competence=competence, date_basis=date_basis)
+    return sources, control
 
 
 def build_workbooks(
@@ -24,15 +36,10 @@ def build_workbooks(
 ) -> dict[str, dict[str, pd.DataFrame]]:
     files = {"Prefeitura": Path(prefeitura_file), "FS10N": Path(fs10n_file), "ZSD008": Path(zsd008_file)}
     snapshots = {source: {
-        "path": str(path.resolve()), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "path": path.name if os.getenv("QUARTETO_PRIVATE") == "1" else str(path.resolve()), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "bytes": path.stat().st_size,
     } for source, path in files.items()}
-    sources = {
-        "Prefeitura": normalize_prefeitura(read_prefeitura(files["Prefeitura"])),
-        "FS10N": normalize_fs10n(read_fs10n(files["FS10N"])),
-        "ZSD008": normalize_zsd008(read_zsd008(files["ZSD008"])),
-    }
-    control = control_inputs(sources, competence=competence, date_basis=date_basis)
+    sources, control = inspect_inputs(files, competence, date_basis)
     workbooks = {
         "Check_Faturamento.xlsx": build_check(sources["Prefeitura"], sources["FS10N"]),
         "Report_Faturamento.xlsx": build_report(sources["Prefeitura"], sources["ZSD008"]),
@@ -88,6 +95,8 @@ def get_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     for source in ("prefeitura", "fs10n", "zsd008"):
         parser.add_argument(f"--{source}", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "data/output")
+    parser.add_argument("--validar-json", action="store_true",
+                        help="Valida as fontes sem conciliar nem publicar e imprime os controles.")
     parser.add_argument("--analisar", action="store_true", help="Inspeciona sem gerar arquivos.")
     parser.add_argument("--layout", choices=("dados", "modelo", "tabular", "referencia"), default="dados",
                         help="dados: insights e abas operacionais; modelo é alias compatível com o Mello; referencia é o visual legado opcional.")
@@ -120,7 +129,18 @@ def configure_logging(analyze: bool) -> None:
 
 def main(argv: list[str] | None = None) -> list[Path]:
     args = get_arguments(argv)
-    configure_logging(args.analisar)
+    configure_logging(args.analisar or args.validar_json or os.getenv("QUARTETO_PRIVATE") == "1")
+    if args.validar_json:
+        files = {"Prefeitura": args.prefeitura, "FS10N": args.fs10n, "ZSD008": args.zsd008}
+        try:
+            sources, control = inspect_inputs(files, args.competencia, args.criterio_data)
+            validate_keys(sources["Prefeitura"], "Numero NF", "Prefeitura")
+            validate_keys(sources["ZSD008"], "Nº Nota Fiscal", "ZSD008")
+        except ValueError as error:
+            print(json.dumps({"error": str(error)[:600]}))
+            raise SystemExit(2) from error
+        print(json.dumps({"controls": control.to_dict("records")}, default=str))
+        return []
     try:
         workbooks = build_workbooks(
             args.prefeitura, args.fs10n, args.zsd008,
