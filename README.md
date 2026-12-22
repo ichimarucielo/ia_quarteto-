@@ -1,5 +1,10 @@
 # IA Quarteto
 
+## Piloto de faturamento · v0.1.0-rc.1
+
+Use um pacote de código sem dados e um mapeamento externo aprovado. O modo privado não grava logs compartilhados. Consulte [instalação](docs/DEPLOYMENT.md), [contrato](docs/ARCHITECTURE.md), [uso](docs/USER_GUIDE.md), [testes](docs/HOMOLOGATION.md), [operação](docs/RUNBOOK.md) e [evolução](docs/ROADMAP.md). As instruções históricas abaixo exigem aprovação específica para qualquer massa operacional. Não rode testes de recuperação de dados por padrão.
+
+
 Conciliação de faturamento entre Prefeitura, SAP FS10N e SAP ZSD008.
 O processamento gera Check e Report com diagnósticos separados de presença,
 valor, cancelamento, cadastro e qualidade das entradas. Não emite nem cancela NFs.

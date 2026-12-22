@@ -6,3 +6,25 @@ data/output/
 logs/
 output/
 tmp/
+
+# Private pilot runtime and exports
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite*
+*.db
+*.log
+*.xlsx
+*.xls
+*.csv
+*.pdf
+.coverage
+pilot-state/
+Caddyfile
+
+data/
+config/*.csv
