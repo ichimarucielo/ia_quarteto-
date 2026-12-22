@@ -1,6 +1,8 @@
 """Abas contábeis operacionais: dados limpos e resumos, sem imagens ou modelos Excel."""
 
 import hashlib
+import io
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -81,7 +83,9 @@ def _monthly(frame, amount, nf, *, alternatives):
 
 
 def _accounts(zsd008):
-    mapping = pd.read_csv(MAPPING, sep=";", dtype=str, encoding="utf-8-sig")
+    mapping_path = Path(os.environ.get("QUARTETO_MAPPING", MAPPING))
+    snapshot = mapping_path.read_bytes()
+    mapping = pd.read_csv(io.BytesIO(snapshot), sep=";", dtype=str, encoding="utf-8-sig")
     if set(mapping) != {"Conta", "Descrição Conta", "Plataforma"}:
         raise ValueError("Mapeamento de contas/plataformas com colunas inválidas")
     mapping["_platform"] = mapping["Plataforma"].map(_text)
@@ -105,8 +109,8 @@ def _accounts(zsd008):
     for column in ("Conta Contábil", "Descrição Conta", "Plataforma Mapeada"):
         result[column] = result[column].fillna("SEM MAPEAMENTO")
     result = result.drop(columns=["_conta_map", "_descricao_map", "_plataforma_map"])
-    return result, {"path": str(MAPPING.relative_to(ROOT)),
-                    "sha256": hashlib.sha256(MAPPING.read_bytes()).hexdigest(), "rows": len(mapping)}
+    return result, {"path": "config/platform_accounts.csv" if mapping_path == MAPPING else "external",
+                    "sha256": hashlib.sha256(snapshot).hexdigest(), "rows": len(mapping)}
 
 
 def _annotate_rv(rv, prefeitura):
